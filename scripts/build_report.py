@@ -1,14 +1,470 @@
-"""Build the technical report from evidence/ and cases/ only.
+"""Build the technical report from generated evidence only.
 
-P0 stub: consumes nothing yet because no evidence/cases exist. Must never read
-numbers from anywhere except evidence/validation-summary.json and cases/*/summary.json.
+Inputs (and nothing else for numbers):
+  evidence/validation-summary.json          (make validate)
+  cases/*/summary.json                      (make cases; carries its own manifest)
+  cases/*/figures/*.png                     (referenced in place)
+  evidence/secom-audit.json                 (optional, external validation)
+  evidence/lam9600-comparison.json          (optional, external validation)
+ADRs under docs/adr/ are read for the assumptions appendix (prose, no numbers).
+
+Output: docs/report/report.md and docs/report/report.html (stdlib-only converter).
+Deterministic: no wall-clock timestamps; the only times shown are copied from evidence.
+Exit code 1 with a clear message when no evidence exists.
 """
 
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import re
 import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+
+SYNTHETIC_STATEMENT = (
+    "All data in the case studies is **synthetic**, produced by the FabTwin simulator from "
+    "version-controlled configs. It is a hierarchical random-effects model with injected, "
+    "known faults; it is not calibrated to, and cannot represent, a real fab. Numbers "
+    "describe how analysis methods behave on this simulator under stated assumptions, not "
+    "how they would perform on production data."
+)
+
+ASSUMPTIONS = [
+    "Normal, independent random effects at lot, wafer and site level (sigmas in the case config).",
+    "Phase I data are in control and i.i.d. at the lot level; limits are estimated from "
+    "a short Phase I (see ADR 0003).",
+    "Faults are single, known, injected events; ground truth onset is exact.",
+    "Multi-seed summaries use independent seeds; intervals are 95 % Wilson intervals for "
+    "proportions and empirical quantiles for delays. Small seed counts give wide intervals.",
+    "Detection counts alarms inside a scoring window (ADR 0002); alarms very soon after "
+    "onset can be chance alarms and are reported separately.",
+]
+
+LIMITATIONS = [
+    "Synthetic only: no real tool, recipe, sensor drift, metrology error model, "
+    "or operational process is represented.",
+    "Single metric per chart in the cases; the multivariate monitors are validated "
+    "separately and not part of case 1.",
+    "Conclusions about relative method performance hold only for the configured fault "
+    "magnitude, noise levels and Phase I length.",
+    "Seed counts are modest; rates near 0 or 1 have wide confidence intervals.",
+    "The canonical single-seed run is a demonstration, not evidence of performance.",
+]
 
 
-def main() -> int:
-    print("no evidence/cases to report on yet — report generation lands with Gate T4/T5")
+VS = "evidence/validation-summary.json"
+
+
+class EvidenceError(Exception):
+    """Raised when required evidence is missing or malformed."""
+
+
+# ---------------------------------------------------------------- formatting
+def _f(x: Any, nd: int = 2) -> str:
+    if x is None:
+        return "n/a"
+    if isinstance(x, bool):
+        return str(x)
+    if isinstance(x, (int, float)):
+        return f"{x:.{nd}f}".rstrip("0").rstrip(".") if isinstance(x, float) else str(x)
+    return str(x)
+
+
+def _rel(p: Path, root: Path) -> str:
+    try:
+        return p.relative_to(root).as_posix()
+    except ValueError:
+        return p.as_posix()
+
+
+def _load(path: Path) -> dict[str, Any]:
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as e:
+        raise EvidenceError(f"cannot read evidence file {path}: {e}") from e
+    if not isinstance(data, dict):
+        raise EvidenceError(f"evidence file {path} is not a JSON object")
+    return data
+
+
+def _flatten_numeric(obj: Any, prefix: str = "") -> list[tuple[str, float]]:
+    out: list[tuple[str, float]] = []
+    if isinstance(obj, bool):
+        return out
+    if isinstance(obj, (int, float)):
+        out.append((prefix, float(obj)))
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            out += _flatten_numeric(v, f"{prefix}.{k}" if prefix else str(k))
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            out += _flatten_numeric(v, f"{prefix}[{i}]")
+    return out
+
+
+# ---------------------------------------------------------------- case renderers
+def render_detection_comparison(summary: dict[str, Any], src: str) -> list[str]:
+    s = summary["summary"]
+    lines = [
+        "Detection of the injected drift on the faulted chamber; sibling false-alarm = share "
+        "of runs in which the healthy sibling chart alarms at least once in Phase II "
+        "(the event the calibration targets). Multi-seed summary, safe to cite.",
+        "",
+        "| method / limits | detected | detection rate [95% CI] | median delay h (IQR) "
+        "| sibling false-alarm rate [95% CI] | limit multiplier | source (JSON path) |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for method, by_limit in s.items():
+        for limit, r in by_limit.items():
+            det, dl, sib = r["detection"], r["detection_delay_h"], r["sibling_false_alarm"]
+            path = f"`{src}` `summary.{method}.{limit}`"
+            lines.append(
+                f"| {method} {limit} | {det['count']}/{det['n']} "
+                f"| {_f(det['rate'])} [{_f(det['ci95'][0])}, {_f(det['ci95'][1])}] "
+                f"| {_f(dl['median'])} ({_f(dl['q25'])}-{_f(dl['q75'])}) "
+                f"| {_f(sib['rate'])} [{_f(sib['ci95'][0])}, {_f(sib['ci95'][1])}] "
+                f"| {_f(r.get('limit_multiplier'))} | {path} |"
+            )
+    lines += [
+        "",
+        "Field paths within each row's source: `detection.count|n|rate|ci95`, "
+        "`detection_delay_h.median|q25|q75`, `sibling_false_alarm.rate|ci95`, "
+        "`limit_multiplier`.",
+        "",
+        "Detections within the chance window after onset (credited as detections, reported "
+        "separately):",
+        "",
+        "| method / limits | detections within chance window | window h | source |",
+        "|---|---|---|---|",
+    ]
+    for method, by_limit in s.items():
+        for limit, r in by_limit.items():
+            lines.append(
+                f"| {method} {limit} | {r['detections_within_chance_window']} "
+                f"| {_f(r['chance_window_h'])} "
+                f"| `{src}` `summary.{method}.{limit}.detections_within_chance_window` |"
+            )
+    checks = [
+        (m, lim, r["calibration_check"])
+        for m, bl in s.items()
+        for lim, r in bl.items()
+        if "calibration_check" in r
+    ]
+    if checks:
+        lines += ["", "Calibration check (target inside the 95% interval of the sibling rate):", ""]
+        lines += ["| method | target | inside CI | source |", "|---|---|---|---|"]
+        for m, lim, c in checks:
+            lines.append(
+                f"| {m} {lim} | {_f(c['target'])} | {c['target_inside_sibling_ci95']} "
+                f"| `{src}` `summary.{m}.{lim}.calibration_check` |"
+            )
+    canon = summary.get("canonical", {})
+    rows = canon.get("kpis") or []
+    if rows:
+        lines += [
+            "",
+            f"**DEMO ONLY - single canonical seed {canon.get('seed')}.** Not multi-seed; "
+            "never quote these as results.",
+            "",
+            "| method / limits | detected | delay h | source |",
+            "|---|---|---|---|",
+        ]
+        for i, k in enumerate(rows):
+            lines.append(
+                f"| {k['method']} {k['limit_type']} | {k['detected']} "
+                f"| {_f(k['detection_delay_h'])} | `{src}` `canonical.kpis[{i}]` |"
+            )
+    return lines
+
+
+def render_generic(summary: dict[str, Any], src: str) -> list[str]:
+    """Fallback KPI table from the numeric fields of summary['summary'] (or the file)."""
+    body = summary.get("summary", {k: v for k, v in summary.items() if k != "config"})
+    base = "summary" if "summary" in summary else ""
+    rows = _flatten_numeric(body, base)
+    lines = [
+        "Generic rendering (no specific renderer for this case kind): numeric fields of the "
+        "summary, each with its JSON path.",
+        "",
+        "| field | value | source |",
+        "|---|---|---|",
+    ]
+    for path, v in rows:
+        lines.append(f"| `{path}` | {_f(v, 6)} | `{src}` `{path}` |")
+    if not rows:
+        lines.append("| (no numeric fields) | | |")
+    return lines
+
+
+RENDERERS = {"detection_comparison": render_detection_comparison}
+
+
+# ---------------------------------------------------------------- ADR digest
+def adr_digest(root: Path) -> list[str]:
+    lines: list[str] = []
+    for p in sorted((root / "docs" / "adr").glob("[0-9]*.md")):
+        if p.name.startswith("0000"):
+            continue
+        text = p.read_text()
+        title = text.splitlines()[0].lstrip("# ").strip() if text else p.name
+        status = re.search(r"\*\*Status:\*\*\s*(.+)", text)
+        dec = re.search(r"## Decision\s*\n+(.+?)(?:\n\s*\n|\Z)", text, re.S)
+        lines.append(
+            f"- `{_rel(p, root)}` - **{title}** (status: {status.group(1) if status else '?'})"
+        )
+        if dec:
+            lines.append(f"  - Decision: {' '.join(dec.group(1).split())}")
+    return lines
+
+
+# ---------------------------------------------------------------- external chapter
+def external_chapter(root: Path) -> list[str]:
+    lines = [
+        "SECOM is a methodology audit (frozen protocol `docs/secom-protocol.md`); LAM9600 is a "
+        "comparison against a public etch dataset. Neither is a claim about the synthetic cases.",
+        "",
+    ]
+    for label, rel in (
+        ("SECOM methodology audit", "evidence/secom-audit.json"),
+        ("LAM9600 comparison", "evidence/lam9600-comparison.json"),
+    ):
+        lines.append(f"### {label}")
+        lines.append("")
+        p = root / rel
+        if not p.exists():
+            lines.append(f"**Not run yet - data not obtained.** (`{rel}` absent.)")
+        else:
+            data = _load(p)
+            lines.append(f"Evidence file `{rel}` is present. Numeric fields:")
+            lines += ["", "| field | value | source |", "|---|---|---|"]
+            for path, v in _flatten_numeric(data):
+                lines.append(f"| `{path}` | {_f(v, 6)} | `{rel}` `{path}` |")
+        lines.append("")
+    return lines
+
+
+# ---------------------------------------------------------------- build
+def build_markdown(root: Path) -> str:
+    vs_path = root / "evidence" / "validation-summary.json"
+    case_paths = sorted((root / "cases").glob("*/summary.json"))
+    if not vs_path.exists() and not case_paths:
+        raise EvidenceError(
+            "no evidence found: expected evidence/validation-summary.json "
+            "(run `make validate`) and/or cases/*/summary.json (run `make cases`) under "
+            f"{root}"
+        )
+    vs = _load(vs_path) if vs_path.exists() else None
+    cases = [(p, _load(p)) for p in case_paths]
+
+    out: list[str] = ["# FabTwin technical report", ""]
+    out += ["## 1. Summary", "", SYNTHETIC_STATEMENT, ""]
+    out.append(
+        f"This report was generated by `scripts/build_report.py` from {len(cases)} case "
+        "summary file(s) and the validation summary; every number below carries the file and "
+        "JSON path it was copied from."
+    )
+    out.append("")
+    if vs:
+        n_pass = sum(1 for c in vs["checks"] if c["passed"])
+        out.append(
+            f"- Engineering validation: {n_pass}/{len(vs['checks'])} checks passed "
+            f"(`evidence/validation-summary.json` `checks[*].passed`)."
+        )
+    else:
+        out.append(
+            "- Engineering validation: `evidence/validation-summary.json` absent "
+            "(run `make validate`)."
+        )
+    for p, c in cases:
+        meta = c.get("case", {})
+        out.append(
+            f"- {meta.get('title', p.parent.name)} (`{_rel(p, root)}`): {meta.get('question', '')}"
+        )
+    out += [
+        "- Resume-grade numbers come only from multi-seed summaries; anything marked DEMO "
+        "is a single canonical seed.",
+        "",
+        "## 2. Simulator and data contract",
+        "",
+        "The simulator is hierarchical: tool > chamber > lot > wafer > site, with a fixed "
+        "recipe effect, per-chamber offsets, random effects at each level, optional injected "
+        "faults (linear drift, step, variance inflation, ...) and five output metrics. "
+        "Observations and fault-event ground truth follow the schemas in `docs/schemas/` and "
+        "the definitions in `docs/data-dictionary.md`. Configs are TOML under `configs/` and "
+        "hashed into each case manifest, so a result is tied to its exact config.",
+        "",
+        "## 3. Methods",
+        "",
+        "- **Charts:** I-MR, Xbar-R/S, EWMA, CUSUM; capability indices Cp/Cpk (within) vs "
+        "Pp/Ppk (overall); PCA Hotelling T2 / SPE for multivariate monitoring.",
+        "- **Phase I / Phase II:** limits and baselines are estimated on an initial in-control "
+        "Phase I segment and then frozen; Phase II data are only scored against them.",
+        "- **Calibrated limits (ADR 0003):** classical limits are too tight when estimated "
+        "from a short Phase I, so a healthy chamber alarms often. Calibrated limits choose "
+        "the multiplier so that the probability of at least one false alarm over the Phase II "
+        "window equals a target (here 0.05), by Monte Carlo. Classical limits stay the "
+        "default; both are reported side by side.",
+        "- **Detection window (ADR 0002):** a detection is an alarm on the faulted metric "
+        "and scope within the scored window after onset; delay is measured from true onset. "
+        "Alarms before onset are false alarms; very early post-onset alarms are flagged as "
+        "possible chance alarms.",
+        "",
+        "## 4. Case results",
+        "",
+    ]
+    if not cases:
+        out += ["No `cases/*/summary.json` found; run `make cases`.", ""]
+    for i, (p, c) in enumerate(cases, 1):
+        meta = c.get("case", {})
+        kind = meta.get("kind", "unknown")
+        src = _rel(p, root)
+        out += [f"### 4.{i} {meta.get('title', p.parent.name)}", ""]
+        if meta.get("question"):
+            out += [f"Question: {meta['question']}", ""]
+        out += [f"Kind: `{kind}`. Source: `{src}`.", ""]
+        renderer = RENDERERS.get(kind, render_generic)
+        out += renderer(c, src)
+        out.append("")
+        figs = sorted((p.parent / "figures").glob("*.png"))
+        if figs:
+            out += ["Figures (referenced in place; generated by `make cases`):", ""]
+            for f in figs:
+                rel = _rel(f, root)
+                out += [f"![{f.stem}](../../{rel})", ""]
+                out += [f"Source: `{rel}`.", ""]
+    out += [
+        "## 5. External Validation & Methodology Audit",
+        "",
+        *external_chapter(root),
+        "## 6. Limitations and statistical assumptions",
+        "",
+        "Assumptions:",
+        "",
+        *[f"- {a}" for a in ASSUMPTIONS],
+        "",
+        "Limitations:",
+        "",
+        *[f"- {x}" for x in LIMITATIONS],
+        "",
+        "## 7. Provenance",
+        "",
+        "| item | value | source |",
+        "|---|---|---|",
+    ]
+    if vs:
+        out.append(f"| validation git SHA | `{vs['git_sha']}` | `{VS}` `git_sha` |")
+        out.append(f"| validation run id | `{vs['run_id']}` | `{VS}` `run_id` |")
+        out.append(
+            f"| validation timestamp (copied) | {vs['timestamp_utc']} "
+            "| `evidence/validation-summary.json` `timestamp_utc` |"
+        )
+        status = "PASS" if all(c["passed"] for c in vs["checks"] if c["mandatory"]) else "FAIL"
+        out.append(f"| validation mandatory checks | {status} | `{VS}` `checks` |")
+    for p, c in cases:
+        m = c.get("manifest", {})
+        src = _rel(p, root)
+        seeds = m.get("seeds", {})
+        sm = seeds.get("summary", [])
+        seed_txt = f"canonical {seeds.get('canonical')}; summary {len(sm)} seeds"
+        if sm:
+            seed_txt += f" ({sm[0]}-{sm[-1]})"
+        name = p.parent.name
+        out.append(f"| {name} git SHA | `{m.get('git_sha')}` | `{src}` `manifest.git_sha` |")
+        out.append(f"| {name} config hash | `{c.get('config_hash')}` | `{src}` `config_hash` |")
+        out.append(
+            f"| {name} dependency lock hash | `{m.get('dependency_lock_hash')}` "
+            f"| `{src}` `manifest.dependency_lock_hash` |"
+        )
+        out.append(f"| {name} seeds | {seed_txt} | `{src}` `manifest.seeds` |")
+        out.append(f"| {name} run id | `{m.get('run_id')}` | `{src}` `manifest.run_id` |")
+        out.append(
+            f"| {name} run timestamp (copied) | {m.get('timestamp_utc')} |"
+            f" `{src}` `manifest.timestamp_utc` |"
+        )
+        for w in m.get("warnings", []):
+            out.append(f"| {name} warning | {w} | `{src}` `manifest.warnings` |")
+    out += ["", "## Appendix A. Assumptions and decisions (ADRs)", "", *adr_digest(root), ""]
+    return "\n".join(out)
+
+
+# ---------------------------------------------------------------- tiny markdown -> html
+def _inline(s: str) -> str:
+    s = html.escape(s, quote=False)
+    s = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", r'<img alt="\1" src="\2">', s)
+    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+    s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
+    return s
+
+
+def markdown_to_html(md: str, title: str = "FabTwin technical report") -> str:
+    out: list[str] = []
+    lines = md.split("\n")
+    i = 0
+    while i < len(lines):
+        ln = lines[i]
+        if not ln.strip():
+            i += 1
+        elif ln.startswith("#"):
+            n = len(ln) - len(ln.lstrip("#"))
+            out.append(f"<h{n}>{_inline(ln[n:].strip())}</h{n}>")
+            i += 1
+        elif ln.startswith("|"):
+            rows = []
+            while i < len(lines) and lines[i].startswith("|"):
+                rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
+                i += 1
+            out.append("<table>")
+            for ri, r in enumerate(rows):
+                if ri == 1 and all(set(c) <= set("-: ") for c in r):
+                    continue
+                tag = "th" if ri == 0 else "td"
+                out.append("<tr>" + "".join(f"<{tag}>{_inline(c)}</{tag}>" for c in r) + "</tr>")
+            out.append("</table>")
+        elif ln.startswith("- "):
+            out.append("<ul>")
+            while i < len(lines) and (lines[i].startswith("- ") or lines[i].startswith("  - ")):
+                out.append(f"<li>{_inline(lines[i].strip()[2:])}</li>")
+                i += 1
+            out.append("</ul>")
+        else:
+            para = []
+            while i < len(lines) and lines[i].strip() and not lines[i].startswith(("#", "|", "- ")):
+                para.append(lines[i])
+                i += 1
+            out.append(f"<p>{_inline(' '.join(para))}</p>")
+    body = "\n".join(out)
+    return (
+        '<!doctype html>\n<html><head><meta charset="utf-8">'
+        f"<title>{html.escape(title)}</title>"
+        "<style>body{font-family:sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}"
+        "table{border-collapse:collapse;font-size:.85rem}td,th{border:1px solid #ccc;"
+        "padding:.2rem .4rem}img{max-width:100%}code{font-size:.8rem}</style></head>"
+        f"<body>\n{body}\n</body></html>\n"
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--root", type=Path, default=ROOT, help="project root (default: repo)")
+    ap.add_argument(
+        "--out", type=Path, default=None, help="output dir (default: <root>/docs/report)"
+    )
+    args = ap.parse_args(argv)
+    root: Path = args.root
+    out_dir: Path = args.out or root / "docs" / "report"
+    try:
+        md = build_markdown(root)
+    except EvidenceError as e:
+        print(f"build_report: ERROR: {e}", file=sys.stderr)
+        return 1
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "report.md").write_text(md + "\n")
+    (out_dir / "report.html").write_text(markdown_to_html(md))
+    print(f"wrote {out_dir / 'report.md'} and report.html")
     return 0
 
 

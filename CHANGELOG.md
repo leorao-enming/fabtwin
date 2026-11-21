@@ -564,3 +564,17 @@ alarms at least once over its 40-lot Phase II (the event the calibration targets
 - `tests/unit/test_app.py` (streamlit AppTest): app loads, default run completes (< 90 s; measured
   well under 2 s), invalid Phase I length shows an error, missing cases directory message.
 - README: dashboard section stating the synthetic nature of all data.
+
+## [Report builder] - 2026-11-22
+
+### Added
+
+- `scripts/build_report.py`: builds `docs/report/report.md` (+ `report.html` via a
+  stdlib-only converter) from `evidence/validation-summary.json` and `cases/*/summary.json`
+  only. Generic over case kinds (known renderer for `detection_comparison`, numeric-field KPI
+  table fallback otherwise); every number cites its file and JSON path; single-seed numbers
+  are labelled DEMO; external-validation chapter says "not run yet - data not obtained" when
+  SECOM/LAM9600 evidence is absent; deterministic; non-zero exit when no evidence exists.
+- `scripts/export_figures.py`: lists case figures (referenced in place by the report, no
+  duplicate binaries); `--copy DIR` copies them.
+- `tests/unit/test_report.py`, and the generated `docs/report/report.md`/`report.html`.
