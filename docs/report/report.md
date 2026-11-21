@@ -241,28 +241,28 @@ Limitations:
 
 | item | value | source |
 |---|---|---|
-| validation git SHA | `dc72b601cf892d3c0f27bfc8834efab31becd620` | `evidence/validation-summary.json` `git_sha` |
-| validation run id | `validate-20261121T173047Z` | `evidence/validation-summary.json` `run_id` |
-| validation timestamp (copied) | 2026-11-21T17:30:47.304552+00:00 | `evidence/validation-summary.json` `timestamp_utc` |
+| validation git SHA | `1dc4ffa39671945280830d23090340806eb3a181` | `evidence/validation-summary.json` `git_sha` |
+| validation run id | `validate-20261121T173246Z` | `evidence/validation-summary.json` `run_id` |
+| validation timestamp (copied) | 2026-11-21T17:32:46.305078+00:00 | `evidence/validation-summary.json` `timestamp_utc` |
 | validation mandatory checks | PASS | `evidence/validation-summary.json` `checks` |
-| chamber-drift git SHA | `679ab315b00e2a7fc077b6526bc01ad83a19b8b5` | `cases/chamber-drift/summary.json` `manifest.git_sha` |
+| chamber-drift git SHA | `43e9b189ab90e2a854a63fe6ff70a7e15bdd55ec` | `cases/chamber-drift/summary.json` `manifest.git_sha` |
 | chamber-drift config hash | `sha256:b9cc5c06470f2239d0cbc4b2edc6006457e427c783ce1d97cc79a97769da778a` | `cases/chamber-drift/summary.json` `config_hash` |
 | chamber-drift dependency lock hash | `sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a` | `cases/chamber-drift/summary.json` `manifest.dependency_lock_hash` |
 | chamber-drift seeds | canonical 42; summary 30 seeds (2000-2029) | `cases/chamber-drift/summary.json` `manifest.seeds` |
-| chamber-drift run id | `chamber-drift-20261121T172433Z-summary-f0b6dd8c` | `cases/chamber-drift/summary.json` `manifest.run_id` |
-| chamber-drift run timestamp (copied) | 2026-11-21T17:24:33+00:00 | `cases/chamber-drift/summary.json` `manifest.timestamp_utc` |
-| degradation-maintenance-recovery git SHA | `679ab315b00e2a7fc077b6526bc01ad83a19b8b5` | `cases/degradation-maintenance-recovery/summary.json` `manifest.git_sha` |
+| chamber-drift run id | `chamber-drift-20261121T173212Z-summary-e3ca94de` | `cases/chamber-drift/summary.json` `manifest.run_id` |
+| chamber-drift run timestamp (copied) | 2026-11-21T17:32:12+00:00 | `cases/chamber-drift/summary.json` `manifest.timestamp_utc` |
+| degradation-maintenance-recovery git SHA | `43e9b189ab90e2a854a63fe6ff70a7e15bdd55ec` | `cases/degradation-maintenance-recovery/summary.json` `manifest.git_sha` |
 | degradation-maintenance-recovery config hash | `sha256:41abaf30264be8fc077a7f542c4e66397ad82b9f5ffa480d1d3663c37aea7aa5` | `cases/degradation-maintenance-recovery/summary.json` `config_hash` |
 | degradation-maintenance-recovery dependency lock hash | `sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a` | `cases/degradation-maintenance-recovery/summary.json` `manifest.dependency_lock_hash` |
 | degradation-maintenance-recovery seeds | canonical 42; summary 30 seeds (2000-2029) | `cases/degradation-maintenance-recovery/summary.json` `manifest.seeds` |
-| degradation-maintenance-recovery run id | `degradation-maintenance-recovery-20261121T172443Z-summary-feca0ec2` | `cases/degradation-maintenance-recovery/summary.json` `manifest.run_id` |
-| degradation-maintenance-recovery run timestamp (copied) | 2026-11-21T17:24:43+00:00 | `cases/degradation-maintenance-recovery/summary.json` `manifest.timestamp_utc` |
-| tool-chamber-comparison git SHA | `679ab315b00e2a7fc077b6526bc01ad83a19b8b5` | `cases/tool-chamber-comparison/summary.json` `manifest.git_sha` |
+| degradation-maintenance-recovery run id | `degradation-maintenance-recovery-20261121T173223Z-summary-8889a2f3` | `cases/degradation-maintenance-recovery/summary.json` `manifest.run_id` |
+| degradation-maintenance-recovery run timestamp (copied) | 2026-11-21T17:32:23+00:00 | `cases/degradation-maintenance-recovery/summary.json` `manifest.timestamp_utc` |
+| tool-chamber-comparison git SHA | `43e9b189ab90e2a854a63fe6ff70a7e15bdd55ec` | `cases/tool-chamber-comparison/summary.json` `manifest.git_sha` |
 | tool-chamber-comparison config hash | `sha256:11dc0e0935de320558687b95b2afbe99bfcbfc22127a2b7e2bc8af7341606bc3` | `cases/tool-chamber-comparison/summary.json` `config_hash` |
 | tool-chamber-comparison dependency lock hash | `sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a` | `cases/tool-chamber-comparison/summary.json` `manifest.dependency_lock_hash` |
 | tool-chamber-comparison seeds | canonical 42; summary 30 seeds (2000-2029) | `cases/tool-chamber-comparison/summary.json` `manifest.seeds` |
-| tool-chamber-comparison run id | `tool-chamber-comparison-20261121T172439Z-summary-36792e9b` | `cases/tool-chamber-comparison/summary.json` `manifest.run_id` |
-| tool-chamber-comparison run timestamp (copied) | 2026-11-21T17:24:39+00:00 | `cases/tool-chamber-comparison/summary.json` `manifest.timestamp_utc` |
+| tool-chamber-comparison run id | `tool-chamber-comparison-20261121T173219Z-summary-b3bdc310` | `cases/tool-chamber-comparison/summary.json` `manifest.run_id` |
+| tool-chamber-comparison run timestamp (copied) | 2026-11-21T17:32:19+00:00 | `cases/tool-chamber-comparison/summary.json` `manifest.timestamp_utc` |
 
 ## Appendix A. Assumptions and decisions (ADRs)
 
