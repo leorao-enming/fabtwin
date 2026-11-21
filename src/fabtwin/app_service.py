@@ -230,3 +230,270 @@ def load_frozen_summary(case_name: str, root: Path | None = None) -> dict[str, A
 def frozen_figures(case_name: str, root: Path | None = None) -> list[Path]:
     fig_dir = (root or cases_output_dir()) / case_name / "figures"
     return sorted(fig_dir.glob("*.png")) if fig_dir.is_dir() else []
+
+
+# --------------------------------------------------------------------------- table builders
+# Pure restructuring of numbers already present in summary.json / the canonical run into
+# row dicts for st.dataframe. Nothing is computed here beyond string formatting.
+
+Table = tuple[str, list[dict[str, Any]]]
+
+
+def _g(x: Any, nd: int = 3) -> Any:
+    """Round floats for display; leave ints, strings, None as they are."""
+    if isinstance(x, float):
+        return round(x, nd)
+    return x
+
+
+def _s(x: Any) -> str:
+    return "-" if x is None else str(_g(x))
+
+
+def _band(d: Any) -> str:
+    """'median [p2.5, p97.5]' for a seed-spread distribution block; '-' if absent."""
+    if not isinstance(d, dict) or d.get("median") is None:
+        return "-"
+    lo, hi = d.get("p2_5"), d.get("p97_5")
+    return f"{_g(d['median'])} [{_g(lo)}, {_g(hi)}]"
+
+
+def _rate(r: Any) -> str:
+    """'count/n = rate [lo, hi]' for a proportion block; '-' if absent."""
+    if not isinstance(r, dict) or "rate" not in r:
+        return "-"
+    ci = r.get("ci95") or [None, None]
+    return f"{r.get('count')}/{r.get('n')} = {_g(r['rate'])} [{_g(ci[0])}, {_g(ci[1])}]"
+
+
+def _flatten_scalars(obj: Any, prefix: str = "") -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            out += _flatten_scalars(v, f"{prefix}.{k}" if prefix else str(k))
+    elif isinstance(obj, list):
+        out.append({"field": prefix, "value": json.dumps(obj)})
+    else:
+        out.append({"field": prefix, "value": "-" if obj is None else str(_g(obj))})
+    return out
+
+
+def _tables_detection(summary: dict[str, Any]) -> list[Table]:
+    rows = []
+    for method, by_limit in summary.items():
+        for limit_type, s in by_limit.items():
+            rows.append(
+                {
+                    "method": method,
+                    "limits": limit_type,
+                    "seeds": s["n_seeds"],
+                    "detection rate": s["detection"]["rate"],
+                    "median delay (h)": s["detection_delay_h"]["median"],
+                    "sibling false-alarm rate": s["sibling_false_alarm"]["rate"],
+                }
+            )
+    return [("Detection (multi-seed)", rows)]
+
+
+def _tables_chamber_comparison(summary: dict[str, Any]) -> list[Table]:
+    chambers = summary.get("chambers", {})
+    rows = []
+    for cid, c in chambers.items():
+        rows.append(
+            {
+                "chamber": cid,
+                "role": c.get("chamber_role"),
+                "sigma multiplier": c.get("process_sigma_multiplier"),
+                "mean": _band(c.get("mean")),
+                "sigma within": _band(c.get("sigma_within")),
+                "sigma overall": _band(c.get("sigma_overall")),
+                "Cp": _band(c.get("cp")),
+                "Cpk": _band(c.get("cpk")),
+                "Pp": _band(c.get("pp")),
+                "Ppk": _band(c.get("ppk")),
+                "wafer yield": _band(c.get("wafer_yield")),
+                "lot yield": _band(c.get("lot_yield")),
+            }
+        )
+    tables: list[Table] = [
+        (f"Per-chamber, median across {summary.get('n_seeds', '?')} seeds [2.5%, 97.5%]", rows)
+    ]
+    comp = summary.get("comparison")
+    if isinstance(comp, dict):
+        tables.append(("Chamber comparison", _flatten_scalars(comp)))
+    return tables
+
+
+def _tables_degradation(summary: dict[str, Any]) -> list[Table]:
+    tables: list[Table] = []
+    cf = summary.get("counterfactual", {})
+    if cf:
+        tables.append(
+            (
+                "Counterfactual (same seed, no maintenance): first breach vs maintenance",
+                [
+                    {
+                        "quantity": "yield breach, hours after onset (median [2.5%, 97.5%])",
+                        "value": _band(cf.get("breach_h_after_onset")),
+                    },
+                    {
+                        "quantity": "lot-mean spec breach, hours after onset",
+                        "value": _band(cf.get("mean_breach_h_after_onset")),
+                    },
+                    {
+                        "quantity": "maintenance, hours after onset (fixed PM slot)",
+                        "value": str(cf.get("maintenance_h_after_onset")),
+                    },
+                    {
+                        "quantity": "breach before maintenance",
+                        "value": _rate(cf.get("breach_before_maintenance")),
+                    },
+                    {"quantity": "breach censored", "value": _rate(cf.get("breach_censored"))},
+                ],
+            )
+        )
+    det_rows = []
+    for method, by_limit in summary.get("detection", {}).items():
+        for lt, s in by_limit.items():
+            det_rows.append(
+                {
+                    "method": method,
+                    "limits": lt,
+                    "detected": _rate(s.get("detection")),
+                    "alarm before breach": _rate(s.get("alarm_before_breach")),
+                    "lead time to yield breach h": _band(s.get("lead_time_h")),
+                    "lead time to mean breach h": _band(s.get("lead_time_to_mean_breach_h")),
+                    "sibling false alarm": _rate(s.get("sibling_false_alarm")),
+                    "alarms after maintenance (not credited)": _rate(s.get("post_fault_any_alarm")),
+                }
+            )
+    if det_rows:
+        tables.append(("Detection and lead time per method and limit type", det_rows))
+    win_rows = []
+    for window, kp in summary.get("windows", {}).items():
+        win_rows.append(
+            {
+                "window": window,
+                "mean": _band(kp.get("mean")),
+                "Cpk": _band(kp.get("cpk")),
+                "Ppk": _band(kp.get("ppk")),
+                "wafer yield": _band(kp.get("wafer_yield")),
+                "lot yield": _band(kp.get("lot_yield")),
+                "DPPM": _band(kp.get("dppm")),
+            }
+        )
+    if win_rows:
+        tables.append(("Before / degraded / after maintenance (median [2.5%, 97.5%])", win_rows))
+    ba = summary.get("before_after", {})
+    if ba.get("post_ppk_above_degraded"):
+        tables.append(
+            (
+                "Post-maintenance Ppk above degraded Ppk (share of seeds)",
+                [{"share": _rate(ba["post_ppk_above_degraded"])}],
+            )
+        )
+    return tables
+
+
+def frozen_tables(kind: str, data: dict[str, Any]) -> list[Table]:
+    """Tables for the frozen view of a case; unknown kinds get a generic scalar listing."""
+    summary = data.get("summary", {})
+    try:
+        if kind == "detection_comparison":
+            return _tables_detection(summary)
+        if kind == "chamber_comparison":
+            return _tables_chamber_comparison(summary)
+        if kind == "degradation_recovery":
+            return _tables_degradation(summary)
+    except (KeyError, TypeError, AttributeError):
+        pass  # malformed summary: fall through to the generic listing
+    return [("Summary (generic view)", _flatten_scalars(summary))]
+
+
+def maintenance_timestamp(config: CaseConfig) -> pd.Timestamp | None:
+    """Timestamp of the fault's recovery action (the PM slot) for degradation_recovery."""
+    event_id = config.analysis.get("fault_event_id")
+    for fault in config.simulation.faults:
+        if fault.event_id == event_id and fault.recovery_action is not None:
+            return pd.Timestamp(fault.recovery_action.timestamp)
+    return None
+
+
+def canonical_tables(kind: str, run: InteractiveRun) -> list[Table]:
+    """Per-kind KPI tables of the interactive canonical run."""
+    canonical = run.result.canonical
+    if canonical is None:
+        return []
+    rows = canonical.rows
+    if kind == "chamber_comparison":
+        cols = [
+            "chamber_id",
+            "chamber_role",
+            "mean",
+            "sigma_within",
+            "sigma_overall",
+            "cp",
+            "cpk",
+            "pp",
+            "ppk",
+            "wafer_yield",
+            "wafer_yield_ci95_lo",
+            "wafer_yield_ci95_hi",
+            "lot_yield",
+            "lot_yield_ci95_lo",
+            "lot_yield_ci95_hi",
+        ]
+        per = [{c: _g(r.get(c)) for c in cols} for r in rows]
+        tables: list[Table] = [("Per-chamber KPIs (canonical seed)", per)]
+        if rows:
+            pair = {k: v for k, v in rows[0].items() if k.startswith("pair_")}
+            tables.append(("Chamber comparison (canonical seed)", _flatten_scalars(pair)))
+        return tables
+    if kind == "degradation_recovery" and rows:
+        first = rows[0]
+        windows = []
+        for w in ("baseline", "degraded", "post_maintenance"):
+            windows.append(
+                {
+                    "window": w,
+                    **{
+                        k: _g(first.get(f"{w}_{k}"))
+                        for k in ("mean", "cpk", "ppk", "wafer_yield", "lot_yield", "dppm")
+                    },
+                }
+            )
+        cf = [
+            {
+                "counterfactual yield breach (h after onset)": _s(
+                    first.get("cf_breach_h_after_onset")
+                ),
+                "counterfactual mean breach (h after onset)": _s(
+                    first.get("cf_mean_breach_h_after_onset")
+                ),
+                "breach before maintenance": _s(first.get("breach_before_maintenance")),
+            }
+        ]
+        det = [
+            {
+                k: _s(r.get(k))
+                for k in (
+                    "method",
+                    "limit_type",
+                    "detected",
+                    "detection_delay_h",
+                    "lead_time_h",
+                    "alarm_before_breach",
+                    "post_fault_alarms",
+                    "sibling_alarm_count",
+                )
+            }
+            for r in rows
+        ]
+        return [
+            ("Counterfactual (canonical seed)", cf),
+            ("Detection and lead time (canonical seed)", det),
+            ("Before / degraded / after maintenance (canonical seed)", windows),
+        ]
+    if rows:
+        return [("KPIs (canonical seed)", [{k: _g(v) for k, v in r.items()} for r in rows])]
+    return []
