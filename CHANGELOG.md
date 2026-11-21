@@ -423,3 +423,27 @@ re-seeded:
 - Not yet used by any case study; normality is assumed (approximation for wiwnu and
   defect_count). SPE's own small-Phase-I bias (review: 9.2 % at 15 lots vs 1 % nominal) is
   absorbed by the PCA bootstrap only in the family-wise sense.
+
+## [SECOM methodology audit: protocol frozen, pipeline ready] - 2026-11-22
+
+The real SECOM data has NOT been run. No dataset was downloaded; the pipeline is tested only
+on a synthetic fixture. The project owner must fetch SECOM from the UCI repository (data set
+"SECOM", files `secom.data` and `secom_labels.data`) and run
+`python scripts/secom_audit.py --data-dir <path>`.
+
+### Added
+
+- `docs/secom-protocol.md`: frozen evaluation protocol (repeated stratified 5-fold x 5,
+  in-fold preprocessing, PR-AUC primary with prevalence baseline, 10:1 FN:FP cost, fixed
+  hyper-parameters, the exact list of wrong evaluations to reproduce), with its sha256 in
+  `evidence/secom-protocol.sha256` (committed before any pipeline code; the `.gitignore`
+  has a negation rule so the hash file is tracked).
+- `fabtwin.external.secom`: `load_secom` (clear FileNotFoundError naming the UCI SECOM page),
+  correct pipeline, wrong pipelines (accuracy, ROC-AUC, full-data preprocessing leakage,
+  full-data supervised feature selection leakage, threshold chosen on the test fold), and a
+  run-time protocol hash check that refuses to run on a mismatch.
+- `scripts/secom_audit.py --data-dir`: writes `evidence/secom-audit.json` and a markdown
+  table; exits 2 with download instructions when the data is absent.
+- Optional dependency group `external = ["scikit-learn>=1.4"]`; the core package does not
+  import scikit-learn.
+- `tests/unit/test_secom.py` (synthetic imbalanced fixture).
