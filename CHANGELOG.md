@@ -4,6 +4,25 @@ All notable changes to this project are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); this project uses `vX.Y.Z` tags
 only at real release Gates (T5 = v1.0.0), not for intermediate work.
 
+## [T3 step 5: cross-system consistency] - 2026-11-22
+
+### Added
+
+- `requirements.lock`: pinned runtime + dev dependencies for Python 3.11, universal
+  (cross-platform), compiled with `uv pip compile`. `make setup` now installs from it
+  (`pip install -r requirements.lock`, then `pip install -e . --no-deps`).
+- `.gitattributes`: `* text=auto eol=lf`, with binary markers for png/jpg/pdf/gz/zip/mat/parquet.
+- `scripts/fingerprint.py`: runs a fixed small scenario through the public API (simulate, I-MR/
+  EWMA/CUSUM on a drifting chamber and its sibling, score_detection, yield, DPPM) and emits a
+  JSON fingerprint; `--write` regenerates the golden file (requires a changelog entry).
+- `tests/validation/golden/fingerprint.json` and `tests/validation/test_fingerprint.py`:
+  floats at rel/abs 1e-9, alarm indices and counts exactly equal; raw data hashes are not compared.
+- `scripts/compare_fingerprints.py` and a `fingerprint-compare` CI job that diffs the
+  fingerprints produced on each OS.
+- CI `test` job is now a matrix of ubuntu-latest and macos-latest, installs from the lock, and
+  runs unit + validation tests. Windows is not included because development moved to the
+  MacBook; adding `windows-latest` later is a one-line change to the matrix.
+
 ## [Unreleased]
 
 ### Added

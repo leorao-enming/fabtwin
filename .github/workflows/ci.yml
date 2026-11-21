@@ -7,7 +7,11 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
 
@@ -18,7 +22,8 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -r requirements.lock
+          pip install -e . --no-deps
 
       - name: Lint (ruff)
         run: ruff check .
@@ -29,11 +34,34 @@ jobs:
       - name: Type check (mypy)
         run: mypy src
 
-      - name: Unit tests
-        run: pytest tests/unit -q
+      - name: Tests (unit + validation)
+        run: pytest tests -q
 
       - name: Validation smoke
         run: python scripts/validate.py
+
+      - name: Cross-system fingerprint
+        run: python scripts/fingerprint.py --out evidence/fingerprint-${{ matrix.os }}.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fingerprint-${{ matrix.os }}
+          path: evidence/fingerprint-${{ matrix.os }}.json
+
+  fingerprint-compare:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          path: fingerprints
+          merge-multiple: true
+      - name: Compare ubuntu vs macos fingerprints
+        run: python scripts/compare_fingerprints.py fingerprints/fingerprint-ubuntu-latest.json fingerprints/fingerprint-macos-latest.json
 
   make-targets:
     runs-on: ubuntu-latest

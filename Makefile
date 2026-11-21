@@ -10,7 +10,8 @@ endif
 setup:
 	python -m venv $(VENV)
 	$(PY) -m pip install --upgrade pip
-	$(PY) -m pip install -e ".[dev]"
+	$(PY) -m pip install -r requirements.lock
+	$(PY) -m pip install -e . --no-deps
 
 test:
 	$(PY) -m pytest tests/unit -q
