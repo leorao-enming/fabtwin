@@ -1,10 +1,10 @@
 {
-  "run_id": "chamber-drift-20261121T170616Z-summary-0a45fbbc",
+  "run_id": "chamber-drift-20261121T170715Z-summary-052c04a7",
   "case_name": "chamber-drift",
-  "timestamp_utc": "2026-11-21T17:06:16+00:00",
-  "git_sha": "9f38dc99455c6e5c44ad7c487e045941f5495155",
+  "timestamp_utc": "2026-11-21T17:07:15+00:00",
+  "git_sha": "63ea056ab8c4d39fd2ff6cd5a7ea0981b193a793",
   "app_version": "0.0.0",
-  "dependency_lock_hash": null,
+  "dependency_lock_hash": "sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a",
   "config_hash": "sha256:b9cc5c06470f2239d0cbc4b2edc6006457e427c783ce1d97cc79a97769da778a",
   "random_seed": null,
   "seeds": {
@@ -42,10 +42,8 @@
       2029
     ]
   },
-  "wall_time_s": 5.802,
-  "warnings": [
-    "requirements.lock not found: dependency_lock_hash is null, dependency versions are not pinned for this run"
-  ],
+  "wall_time_s": 5.937,
+  "warnings": [],
   "kpis": {
     "I-MR/classical": {
       "detection_rate": 0.866667,
