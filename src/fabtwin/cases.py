@@ -941,6 +941,8 @@ def run_chamber_comparison(
         s_rows, _, _ = _comparison_seed(config, analysis, seed, "summary")
         summary_rows.extend(s_rows)
     rows.extend(summary_rows)
+    if not summary_rows:  # canonical-only run (interactive dashboard): nothing to summarise
+        return rows, {}, canonical, []
     summary, warnings = _summarize_comparison(summary_rows, analysis)
     return rows, summary, canonical, warnings
 

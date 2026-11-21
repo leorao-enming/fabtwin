@@ -32,6 +32,10 @@ def test_app_loads_with_banner_and_no_exception() -> None:
 
 def test_default_interactive_run_completes_within_90s(capsys: pytest.CaptureFixture[str]) -> None:
     at = _interactive(_app().run())
+    _check_default_run(at, capsys)
+
+
+def _check_default_run(at: AppTest, capsys: pytest.CaptureFixture[str]) -> None:
     t0 = time.perf_counter()
     at.button(key="run").click().run()
     wall = time.perf_counter() - t0
@@ -42,6 +46,48 @@ def test_default_interactive_run_completes_within_90s(capsys: pytest.CaptureFixt
     assert not [e for e in at.error if "Cannot run" in e.value]
     assert at.dataframe  # KPI table
     assert any("Provenance" in s.value for s in at.subheader)
+
+
+def test_frozen_view_renders_all_case_kinds() -> None:
+    options = svc.list_case_options()
+    assert {o.kind for o in options} >= {
+        "detection_comparison",
+        "chamber_comparison",
+        "degradation_recovery",
+    }
+    at = _app().run()
+    assert not at.exception
+    # every case expander is present and every case produced at least one table
+    assert len(at.expander) >= len(options)
+    assert len(at.dataframe) >= len(options)
+
+
+def test_frozen_tables_unknown_kind_and_malformed_never_raise() -> None:
+    generic = svc.frozen_tables("brand_new_kind", {"summary": {"a": {"b": 1}, "c": [1, 2]}})
+    assert generic and generic[0][1][0] == {"field": "a.b", "value": "1"}
+    # a known kind with an unexpected summary falls back instead of raising
+    assert svc.frozen_tables("degradation_recovery", {"summary": {"detection": 3}})
+    assert svc.frozen_tables("chamber_comparison", {})
+
+
+def test_interactive_default_run_per_kind(capsys: pytest.CaptureFixture[str]) -> None:
+    walls: dict[str, float] = {}
+    for opt in svc.list_case_options():
+        at = _interactive(_app().run())
+        label = f"{opt.title} ({opt.name})"
+        at.selectbox(key="case").set_value(label).run()
+        assert not at.exception
+        t0 = time.perf_counter()
+        at.button(key="run").click().run()
+        walls[opt.kind] = time.perf_counter() - t0
+        assert not at.exception, opt.kind
+        assert not [e for e in at.error if "Cannot run" in e.value or "Unexpected" in e.value]
+        assert at.dataframe, opt.kind
+        assert any("Provenance" in s.value for s in at.subheader), opt.kind
+        assert walls[opt.kind] < 90
+    with capsys.disabled():
+        for kind, wall in walls.items():
+            print(f"\n[dashboard] {kind} default interactive run wall time: {wall:.2f} s")
 
 
 def test_invalid_phase_i_length_shows_error() -> None:

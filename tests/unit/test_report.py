@@ -111,3 +111,47 @@ def test_real_chamber_drift_numbers_traceable(tmp_path: Path) -> None:
     assert "DEMO ONLY" in md
     assert "../../cases/chamber-drift/figures/canonical_run.png" in md
     assert "Not run yet - data not obtained" in md
+
+
+@pytest.mark.parametrize(
+    "case_dir, kind",
+    [
+        ("chamber-drift", "detection_comparison"),
+        ("tool-chamber-comparison", "chamber_comparison"),
+        ("degradation-maintenance-recovery", "degradation_recovery"),
+    ],
+)
+def test_case_tables_numbers_come_from_source_json(
+    tmp_path: Path, case_dir: str, kind: str
+) -> None:
+    dst = tmp_path / "cases" / case_dir
+    shutil.copytree(ROOT / "cases" / case_dir, dst)
+    md = br.build_markdown(tmp_path)
+    data = json.loads((dst / "summary.json").read_text())
+    assert data["case"]["kind"] == kind
+    assert br.RENDERERS[kind] is not br.render_generic
+    assert "Generic rendering" not in md
+    values = [v for _, v in br._flatten_numeric(data)]
+    src = f"`cases/{case_dir}/summary.json`"
+    table = [
+        ln
+        for ln in md.splitlines()
+        if ln.startswith("| ") and (f"{src} `summary" in ln or f"{src} `canonical" in ln)
+    ]
+    assert len(table) >= 5
+    for ln in table:
+        body = "|".join(ln.strip("|").split("|")[:-1])  # drop the source column
+        for tok in re.findall(r"(?<![\w.])-?\d+(?:\.\d+)?", body):
+            dec = len(tok.split(".")[1]) if "." in tok else 0
+            tol = 0.5 * 10**-dec + 1e-9
+            assert any(abs(v - float(tok)) <= tol for v in values), (tok, ln)
+    assert "DEMO ONLY" in md
+    for fig in sorted((dst / "figures").glob("*.png")):
+        assert f"../../cases/{case_dir}/figures/{fig.name}" in md
+
+
+def test_limitations_mention_known_caveats() -> None:
+    text = " ".join(br.LIMITATIONS)
+    assert "independent wafers" in text and "too narrow" in text
+    assert "not reset at maintenance" in text
+    assert "fixed PM slot" in text

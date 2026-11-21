@@ -53,6 +53,13 @@ LIMITATIONS = [
     "magnitude, noise levels and Phase I length.",
     "Seed counts are modest; rates near 0 or 1 have wide confidence intervals.",
     "The canonical single-seed run is a demonstration, not evidence of performance.",
+    "Wilson intervals on wafer (and lot) yield assume independent wafers, although the wafers "
+    "of a lot share the lot effect; those intervals are too narrow, and the spread across "
+    "seeds is the honest measure.",
+    "Control charts are not reset at maintenance (Case 3), so a chart can keep alarming "
+    "after the process has recovered.",
+    "Maintenance in Case 3 is a fixed PM slot, not triggered by an alarm; lead times are "
+    "measured against that slot and the counterfactual breach.",
 ]
 
 
@@ -200,7 +207,215 @@ def render_generic(summary: dict[str, Any], src: str) -> list[str]:
     return lines
 
 
-RENDERERS = {"detection_comparison": render_detection_comparison}
+def _band(d: dict[str, Any]) -> str:
+    return f"{_f(d['median'])} [{_f(d['p2_5'])}, {_f(d['p97_5'])}]"
+
+
+def _prop(r: dict[str, Any]) -> str:
+    return f"{r['count']}/{r['n']} = {_f(r['rate'])} [{_f(r['ci95'][0])}, {_f(r['ci95'][1])}]"
+
+
+def render_chamber_comparison(summary: dict[str, Any], src: str) -> list[str]:
+    s = summary["summary"]
+    lines = [
+        f"Two chambers of one tool on `{s['metric']}` (spec {_f(s['spec']['lsl'])}-"
+        f"{_f(s['spec']['usl'])}), {s['n_seeds']} independent seeds. Cells show the median "
+        "across seeds with the 2.5%-97.5% seed spread in brackets (spread across seeds, not a "
+        "confidence interval). Cp/Cpk use within-lot sigma; Pp/Ppk overall sigma; capability is "
+        f"at site level ({s['capability_level']}).",
+        "",
+        "| chamber | role | sigma mult. | mean | sigma within | sigma overall | Cp | Cpk | Pp "
+        "| Ppk "
+        "| wafer yield | lot yield | source (JSON path) |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for cid, c in s["chambers"].items():
+        lines.append(
+            f"| {cid} | {c['chamber_role']} | {_f(c['process_sigma_multiplier'])} "
+            f"| {_band(c['mean'])} | {_band(c['sigma_within'])} | {_band(c['sigma_overall'])} "
+            f"| {_band(c['cp'])} | {_band(c['cpk'])} | {_band(c['pp'])} | {_band(c['ppk'])} "
+            f"| {_band(c['wafer_yield'])} | {_band(c['lot_yield'])} "
+            f"| `{src}` `summary.chambers.{cid}` |"
+        )
+    cmp_ = s["comparison"]
+    lines += [
+        "",
+        "Chamber comparison (comparison chamber minus reference chamber):",
+        "",
+        "| quantity | value | source (JSON path) |",
+        "|---|---|---|",
+        f"| mean difference, median [seed spread] | {_band(cmp_['mean_diff'])} "
+        f"| `{src}` `summary.comparison.mean_diff` |",
+        f"| means within tolerance ({_f(cmp_['mean_match_tolerance'])}) "
+        f"| {_prop(cmp_['means_within_tolerance'])} "
+        f"| `{src}` `summary.comparison.means_within_tolerance` |",
+        f"| Welch test not significant (alpha {_f(cmp_['welch_alpha'])}) "
+        f"| {_prop(cmp_['welch_not_significant'])} "
+        f"| `{src}` `summary.comparison.welch_not_significant` |",
+        f"| overall sigma ratio | {_band(cmp_['sigma_ratio_overall'])} "
+        f"| `{src}` `summary.comparison.sigma_ratio_overall` |",
+        f"| within sigma ratio | {_band(cmp_['sigma_ratio_within'])} "
+        f"| `{src}` `summary.comparison.sigma_ratio_within` |",
+    ]
+    for key, label in (
+        ("cpk_diff", "Cpk difference"),
+        ("ppk_diff", "Ppk difference"),
+        ("wafer_yield_diff", "wafer yield difference"),
+        ("lot_yield_diff", "lot yield difference"),
+    ):
+        if isinstance(cmp_.get(key), dict) and "median" in cmp_[key]:
+            lines.append(f"| {label} | {_band(cmp_[key])} | `{src}` `summary.comparison.{key}` |")
+    for key, label in (
+        ("comparison_lower_ppk", "comparison chamber has the lower Ppk"),
+        ("comparison_lower_cpk", "comparison chamber has the lower Cpk"),
+        ("means_matched_and_ppk_lower", "means matched but Ppk lower"),
+    ):
+        if isinstance(cmp_.get(key), dict) and "rate" in cmp_[key]:
+            lines.append(f"| {label} | {_prop(cmp_[key])} | `{src}` `summary.comparison.{key}` |")
+    lines += [
+        "",
+        "Reading: in this simulator the comparison chamber has a larger process sigma by "
+        "construction, so a similar mean can hide lower capability and lower yield; the "
+        "mean-match and Welch rows above show how often the means look equal despite that. "
+        "Where those rates are below 1, the means did differ in some seeds, and that is "
+        "reported as is.",
+    ]
+    canon = summary.get("canonical", {})
+    rows = canon.get("kpis") or []
+    if rows:
+        lines += [
+            "",
+            f"**DEMO ONLY - single canonical seed {canon.get('seed')}.** Wilson intervals "
+            "treat wafers (and lots) as independent; wafers of a lot share the lot effect, so "
+            "the intervals are too narrow. Never quote these as results.",
+            "",
+            "| chamber | mean | sigma within | sigma overall | Cpk | Ppk | wafer yield [95% CI] "
+            "| lot yield [95% CI] | source |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+        for i, k in enumerate(rows):
+            lines.append(
+                f"| {k['chamber_id']} | {_f(k['mean'])} | {_f(k['sigma_within'])} "
+                f"| {_f(k['sigma_overall'])} | {_f(k['cpk'])} | {_f(k['ppk'])} "
+                f"| {_f(k['wafer_yield'])} [{_f(k['wafer_yield_ci95_lo'])}, "
+                f"{_f(k['wafer_yield_ci95_hi'])}] "
+                f"| {_f(k['lot_yield'])} [{_f(k['lot_yield_ci95_lo'])}, "
+                f"{_f(k['lot_yield_ci95_hi'])}] | `{src}` `canonical.kpis[{i}]` |"
+            )
+    return lines
+
+
+def render_degradation_recovery(summary: dict[str, Any], src: str) -> list[str]:
+    s = summary["summary"]
+    cf = s["counterfactual"]
+    lines = [
+        f"A degrading chamber (`{s['metric']}`, spec {_f(s['spec']['lsl'])}-"
+        f"{_f(s['spec']['usl'])}) with a fixed preventive-maintenance slot "
+        f"{_f(cf['maintenance_h_after_onset'])} h after onset; {s['n_seeds']} independent seeds. "
+        "The counterfactual is the same seed without the maintenance. Spreads are seed "
+        "quantiles (2.5%-97.5%), not confidence intervals. Maintenance is a fixed slot, not "
+        "triggered by an alarm.",
+        "",
+        "Counterfactual breach versus maintenance:",
+        "",
+        "| quantity | value | source (JSON path) |",
+        "|---|---|---|",
+        f"| first yield breach, h after onset (median [seed spread]) "
+        f"| {_band(cf['breach_h_after_onset'])} "
+        f"| `{src}` `summary.counterfactual.breach_h_after_onset` |",
+        f"| first lot-mean spec breach, h after onset | {_band(cf['mean_breach_h_after_onset'])} "
+        f"| `{src}` `summary.counterfactual.mean_breach_h_after_onset` |",
+        f"| maintenance, h after onset | {_f(cf['maintenance_h_after_onset'])} "
+        f"| `{src}` `summary.counterfactual.maintenance_h_after_onset` |",
+        f"| breach would have happened before the maintenance slot "
+        f"| {_prop(cf['breach_before_maintenance'])} "
+        f"| `{src}` `summary.counterfactual.breach_before_maintenance` |",
+        f"| breach not reached within the run (censored) | {_prop(cf['breach_censored'])} "
+        f"| `{src}` `summary.counterfactual.breach_censored` |",
+        "",
+        "Detection and lead time to the counterfactual yield breach. An alarm counts only if "
+        "it comes before the breach; alarms after maintenance are not credited:",
+        "",
+        "| method / limits | detected | alarm before breach | lead time h (median [seed spread]) "
+        "| lead time to mean breach h | sibling false-alarm | alarm after maintenance "
+        "| source (JSON path) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for method, by_limit in s["detection"].items():
+        for lim, r in by_limit.items():
+            lt = r["lead_time_h"]
+            lead = _band(lt) if lt.get("median") is not None else "n/a"
+            ltm = r["lead_time_to_mean_breach_h"]
+            lead_m = _band(ltm) if ltm.get("median") is not None else "n/a"
+            lines.append(
+                f"| {method} {lim} | {_prop(r['detection'])} | {_prop(r['alarm_before_breach'])} "
+                f"| {lead} | {lead_m} | {_prop(r['sibling_false_alarm'])} "
+                f"| {_prop(r['post_fault_any_alarm'])} "
+                f"| `{src}` `summary.detection.{method}.{lim}` |"
+            )
+    lines += [
+        "",
+        "Unfavourable results are reported as they are: where the detected or "
+        "alarm-before-breach share is low, the chart would often not have warned before the "
+        "breach; read the detection and sibling false-alarm columns together for each limit "
+        "type, since a higher detection share can come with more false alarms on the healthy "
+        "sibling chamber.",
+        "",
+        f"Windows (baseline = before onset; degraded = onset to maintenance; post = after "
+        f"maintenance). DPPM uses {s['dppm']['opportunities_per_wafer']} opportunities per "
+        "wafer. Median across seeds [2.5%, 97.5%]:",
+        "",
+        "| window | mean | Cpk | Ppk | wafer yield | lot yield | DPPM | source (JSON path) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for w, k in s["windows"].items():
+        lines.append(
+            f"| {w} | {_band(k['mean'])} | {_band(k['cpk'])} | {_band(k['ppk'])} "
+            f"| {_band(k['wafer_yield'])} | {_band(k['lot_yield'])} | {_band(k['dppm'])} "
+            f"| `{src}` `summary.windows.{w}` |"
+        )
+    ba = s["before_after"]
+    lines += [
+        "",
+        "Post-maintenance Ppk above the degraded-window Ppk in "
+        f"{_prop(ba['post_ppk_above_degraded'])} "
+        f"of seeds (`{src}` `summary.before_after.post_ppk_above_degraded`).",
+        "",
+        "| change | mean | Cpk | Ppk | wafer yield | lot yield | DPPM | source (JSON path) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for name in ("post_minus_degraded", "post_minus_baseline"):
+        k = ba[name]
+        lines.append(
+            f"| {name} | {_band(k['mean'])} | {_band(k['cpk'])} | {_band(k['ppk'])} "
+            f"| {_band(k['wafer_yield'])} | {_band(k['lot_yield'])} | {_band(k['dppm'])} "
+            f"| `{src}` `summary.before_after.{name}` |"
+        )
+    canon = summary.get("canonical", {})
+    ck = canon.get("kpis") or []
+    if ck:
+        lines += [
+            "",
+            f"**DEMO ONLY - single canonical seed {canon.get('seed')}.** Not multi-seed; "
+            "never quote these as results.",
+            "",
+            "| method / limits | detected | delay h | lead time h | alarm before breach | source |",
+            "|---|---|---|---|---|---|",
+        ]
+        for i, k in enumerate(ck):
+            lines.append(
+                f"| {k['method']} {k['limit_type']} | {k['detected']} "
+                f"| {_f(k['detection_delay_h'])} | {_f(k['lead_time_h'])} "
+                f"| {k['alarm_before_breach']} | `{src}` `canonical.kpis[{i}]` |"
+            )
+    return lines
+
+
+RENDERERS = {
+    "detection_comparison": render_detection_comparison,
+    "chamber_comparison": render_chamber_comparison,
+    "degradation_recovery": render_degradation_recovery,
+}
 
 
 # ---------------------------------------------------------------- ADR digest

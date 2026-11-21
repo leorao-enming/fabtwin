@@ -693,3 +693,31 @@ CI job. No demo video exists, and the SECOM / LAM9600 real-data runs have not be
 - `README.md` overhauled: current status table, "Synthetic data: what this can and cannot tell
   you" section, quickstart (including Docker, marked unbuilt), where results live, and the
   external-validation status (pipelines ready, real data not run).
+
+## [Dashboard and report: all three case kinds] - 2026-11-22
+
+### Changed
+
+- Dashboard (`app/main.py`, `src/fabtwin/app_service.py`): frozen results and the interactive
+  run now dispatch per case kind. Case 2 shows a per-chamber table (mean, sigma within and
+  overall, Cp/Cpk/Pp/Ppk, wafer and lot yield), the comparison block and its figures. Case 3
+  shows the counterfactual breach versus maintenance, detection and lead time per method and
+  limit type, the before/degraded/after window table and the series plot with the maintenance
+  marker and the counterfactual. Unknown kinds fall back to a generic field/value table instead
+  of raising. Overrides are offered only where the kind supports them. Table building lives in
+  `app_service` (formatting only); `app/` contains no SPC maths.
+- Fixed `test_app_loads_with_banner_and_no_exception` ("'int' object has no attribute 'items'").
+- `run_chamber_comparison` returns an empty summary when run with no summary seeds (canonical-only
+  interactive run) instead of raising IndexError.
+- Report (`scripts/build_report.py`): dedicated renderers for `chamber_comparison` and
+  `degradation_recovery`, each row with its source file and JSON path, canonical-seed tables
+  labelled DEMO ONLY. Limitations now state that Wilson intervals on wafer yield assume
+  independent wafers (too narrow, wafers of a lot share the lot effect), that charts are not
+  reset at maintenance, and that maintenance is a fixed PM slot, not alarm-triggered.
+- Regenerated `docs/report/report.md` and `report.html`.
+
+### Tests
+
+- Frozen view renders all three kinds; interactive default run per kind (wall times printed,
+  all < 90 s); unknown-kind fallback; every number in each case table of the report is found in
+  its source JSON (all three cases).
