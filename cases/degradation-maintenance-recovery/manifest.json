@@ -1,0 +1,153 @@
+{
+  "run_id": "degradation-maintenance-recovery-20261121T172443Z-summary-feca0ec2",
+  "case_name": "degradation-maintenance-recovery",
+  "timestamp_utc": "2026-11-21T17:24:43+00:00",
+  "git_sha": "679ab315b00e2a7fc077b6526bc01ad83a19b8b5",
+  "app_version": "0.0.0",
+  "dependency_lock_hash": "sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a",
+  "config_hash": "sha256:41abaf30264be8fc077a7f542c4e66397ad82b9f5ffa480d1d3663c37aea7aa5",
+  "random_seed": null,
+  "seeds": {
+    "canonical": 42,
+    "summary": [
+      2000,
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006,
+      2007,
+      2008,
+      2009,
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026,
+      2027,
+      2028,
+      2029
+    ]
+  },
+  "wall_time_s": 14.594,
+  "warnings": [],
+  "kpis": {
+    "counterfactual_breach_h_after_onset_median": 41.0,
+    "counterfactual_breach_h_after_onset_iqr": [
+      31.75,
+      45.0
+    ],
+    "maintenance_h_after_onset": 30.0,
+    "breach_before_maintenance_rate": 0.2,
+    "I-MR/classical": {
+      "detection_rate": 0.566667,
+      "detection_delay_median_h": 19.0,
+      "lead_time_median_h": 23.0,
+      "lead_time_iqr_h": [
+        18.0,
+        25.0
+      ],
+      "alarm_before_breach_rate": 0.566667,
+      "sibling_false_alarm_rate": 0.4,
+      "post_maintenance_alarms_mean": 0.333333
+    },
+    "I-MR/calibrated": {
+      "detection_rate": 0.166667,
+      "detection_delay_median_h": 22.0,
+      "lead_time_median_h": 0.0,
+      "lead_time_iqr_h": [
+        0.0,
+        21.0
+      ],
+      "alarm_before_breach_rate": 0.066667,
+      "sibling_false_alarm_rate": 0.0,
+      "post_maintenance_alarms_mean": 0.033333
+    },
+    "EWMA/classical": {
+      "detection_rate": 0.933333,
+      "detection_delay_median_h": 19.0,
+      "lead_time_median_h": 23.0,
+      "lead_time_iqr_h": [
+        15.0,
+        26.25
+      ],
+      "alarm_before_breach_rate": 0.833333,
+      "sibling_false_alarm_rate": 0.366667,
+      "post_maintenance_alarms_mean": 1.633333
+    },
+    "EWMA/calibrated": {
+      "detection_rate": 0.533333,
+      "detection_delay_median_h": 22.5,
+      "lead_time_median_h": 17.0,
+      "lead_time_iqr_h": [
+        7.5,
+        21.25
+      ],
+      "alarm_before_breach_rate": 0.466667,
+      "sibling_false_alarm_rate": 0.033333,
+      "post_maintenance_alarms_mean": 0.166667
+    },
+    "CUSUM/classical": {
+      "detection_rate": 0.966667,
+      "detection_delay_median_h": 19.0,
+      "lead_time_median_h": 22.0,
+      "lead_time_iqr_h": [
+        15.0,
+        26.0
+      ],
+      "alarm_before_breach_rate": 0.866667,
+      "sibling_false_alarm_rate": 0.366667,
+      "post_maintenance_alarms_mean": 18.9
+    },
+    "CUSUM/calibrated": {
+      "detection_rate": 0.6,
+      "detection_delay_median_h": 23.0,
+      "lead_time_median_h": 17.0,
+      "lead_time_iqr_h": [
+        10.0,
+        19.5
+      ],
+      "alarm_before_breach_rate": 0.566667,
+      "sibling_false_alarm_rate": 0.066667,
+      "post_maintenance_alarms_mean": 9.8
+    },
+    "baseline": {
+      "ppk_median": 1.336774,
+      "cpk_median": 2.203439,
+      "wafer_yield_median": 1.0,
+      "lot_yield_median": 1.0,
+      "dppm_median": 3996.0
+    },
+    "degraded": {
+      "ppk_median": 1.003987,
+      "cpk_median": 1.903,
+      "wafer_yield_median": 0.998667,
+      "lot_yield_median": 1.0,
+      "dppm_median": 5474.666667
+    },
+    "post_maintenance": {
+      "ppk_median": 1.307541,
+      "cpk_median": 2.224348,
+      "wafer_yield_median": 1.0,
+      "lot_yield_median": 1.0,
+      "dppm_median": 3981.333333
+    }
+  },
+  "seeds_summary": {
+    "n_seeds": 30,
+    "seed_list_hash": "sha256:fd3bb6a908d74441fb8763e25a08ed448d1fdc50e61b4db7fea8014bd2fa3ef2"
+  }
+}

@@ -1,0 +1,708 @@
+{
+  "case": {
+    "name": "tool-chamber-comparison",
+    "kind": "chamber_comparison",
+    "title": "Case 2 - Tool/chamber comparison",
+    "question": "Two chambers of one tool run the same recipe with nearly the same mean: does a mean comparison (\"both fine\") agree with what capability and yield say?"
+  },
+  "config_path": "configs/cases/case2_chamber_comparison.toml",
+  "config_hash": "sha256:11dc0e0935de320558687b95b2afbe99bfcbfc22127a2b7e2bc8af7341606bc3",
+  "config": {
+    "case": {
+      "name": "tool-chamber-comparison",
+      "kind": "chamber_comparison",
+      "title": "Case 2 - Tool/chamber comparison",
+      "question": "Two chambers of one tool run the same recipe with nearly the same mean: does a mean comparison (\"both fine\") agree with what capability and yield say?"
+    },
+    "seeds": {
+      "canonical": 42,
+      "summary_start": 2000,
+      "summary_count": 30
+    },
+    "simulation": {
+      "start_time": "2026-01-05T00:00:00",
+      "recipe": {
+        "recipe_id": "OX-ETCH-01",
+        "rf_power_w": 600.0,
+        "pressure_mtorr": 20.0,
+        "gas_flow_sccm": 100.0,
+        "etch_time_s": 60.0
+      },
+      "tool_chambers": [
+        {
+          "tool_id": "ETCH-01",
+          "chamber_id": "CH-A",
+          "depth_offset_sigma_nm": 1.0,
+          "cd_bias_offset_sigma_nm": 0.3,
+          "process_sigma_multiplier": 1.0
+        },
+        {
+          "tool_id": "ETCH-01",
+          "chamber_id": "CH-B",
+          "depth_offset_sigma_nm": 1.0,
+          "cd_bias_offset_sigma_nm": 0.3,
+          "process_sigma_multiplier": 1.6
+        }
+      ],
+      "hierarchy": {
+        "lot_size_wafers": 25,
+        "sites_per_wafer": 5,
+        "n_lots": 50,
+        "lot_interval_minutes": 60.0
+      },
+      "random_effects": {
+        "lot_sigma_nm": 5.0,
+        "wafer_sigma_nm": 3.0,
+        "site_noise_sigma_nm": 2.0,
+        "cd_bias_lot_sigma_nm": 1.0,
+        "cd_bias_wafer_sigma_nm": 0.5,
+        "cd_bias_noise_sigma_nm": 0.5,
+        "defect_count_base_rate": 2.0
+      },
+      "faults": []
+    },
+    "analysis": {
+      "metric": "etch_depth",
+      "tool_id": "ETCH-01",
+      "reference_chamber_id": "CH-A",
+      "comparison_chamber_id": "CH-B",
+      "lot_pass_threshold": 1.0,
+      "mean_match_tolerance": 3.0,
+      "welch_alpha": 0.05,
+      "spec": {
+        "lsl": 1175.0,
+        "usl": 1225.0
+      }
+    }
+  },
+  "summary": {
+    "n_seeds": 30,
+    "metric": "etch_depth",
+    "spec": {
+      "lsl": 1175.0,
+      "usl": 1225.0
+    },
+    "lot_pass_threshold": 1.0,
+    "capability_level": "site readings: the spec limits are per-site limits, so Cp/Cpk (within-lot pooled sigma) and Pp/Ppk (overall sigma) are computed on individual site readings, not on lot means; lot_mean_cpk/lot_mean_ppk are shown only to illustrate how lot means against per-site limits overstate capability",
+    "chambers": {
+      "CH-A": {
+        "chamber_role": "reference",
+        "process_sigma_multiplier": 1.0,
+        "mean": {
+          "median": 1200.07531,
+          "q25": 1198.932606,
+          "q75": 1200.583001,
+          "iqr": 1.650395,
+          "p2_5": 1197.48056,
+          "p97_5": 1202.544385,
+          "min": 1197.250014,
+          "max": 1202.683549,
+          "mean": 1199.911295
+        },
+        "sigma_within": {
+          "median": 3.568055,
+          "q25": 3.529022,
+          "q75": 3.600635,
+          "iqr": 0.071612,
+          "p2_5": 3.470697,
+          "p97_5": 3.678929,
+          "min": 3.464952,
+          "max": 3.715652,
+          "mean": 3.567637
+        },
+        "sigma_overall": {
+          "median": 6.13944,
+          "q25": 5.880406,
+          "q75": 6.443051,
+          "iqr": 0.562645,
+          "p2_5": 5.571678,
+          "p97_5": 6.690705,
+          "min": 5.480227,
+          "max": 6.729601,
+          "mean": 6.138479
+        },
+        "cp": {
+          "median": 2.335541,
+          "q25": 2.314407,
+          "q75": 2.361371,
+          "iqr": 0.046964,
+          "p2_5": 2.265237,
+          "p97_5": 2.401057,
+          "min": 2.242765,
+          "max": 2.405036,
+          "mean": 2.336435
+        },
+        "cpk": {
+          "median": 2.246824,
+          "q25": 2.205778,
+          "q75": 2.300618,
+          "iqr": 0.09484,
+          "p2_5": 2.077158,
+          "p97_5": 2.365012,
+          "min": 2.041899,
+          "max": 2.369703,
+          "mean": 2.239195
+        },
+        "pp": {
+          "median": 1.357531,
+          "q25": 1.293395,
+          "q75": 1.417146,
+          "iqr": 0.123751,
+          "p2_5": 1.245524,
+          "p97_5": 1.495814,
+          "min": 1.23831,
+          "max": 1.520618,
+          "mean": 1.362095
+        },
+        "ppk": {
+          "median": 1.306901,
+          "q25": 1.25119,
+          "q75": 1.386439,
+          "iqr": 0.135249,
+          "p2_5": 1.122792,
+          "p97_5": 1.459156,
+          "min": 1.117848,
+          "max": 1.460166,
+          "mean": 1.306202
+        },
+        "lot_mean_cpk": {
+          "median": 1.575873,
+          "q25": 1.456074,
+          "q75": 1.701475,
+          "iqr": 0.2454,
+          "p2_5": 1.239772,
+          "p97_5": 2.076594,
+          "min": 1.230751,
+          "max": 2.115686,
+          "mean": 1.592717
+        },
+        "lot_mean_ppk": {
+          "median": 1.576055,
+          "q25": 1.476675,
+          "q75": 1.713652,
+          "iqr": 0.236977,
+          "p2_5": 1.306623,
+          "p97_5": 1.878929,
+          "min": 1.304024,
+          "max": 1.922678,
+          "mean": 1.596632
+        },
+        "wafer_yield": {
+          "median": 1.0,
+          "q25": 1.0,
+          "q75": 1.0,
+          "iqr": 0.0,
+          "p2_5": 0.99664,
+          "p97_5": 1.0,
+          "min": 0.992,
+          "max": 1.0,
+          "mean": 0.999627
+        },
+        "lot_yield": {
+          "median": 1.0,
+          "q25": 1.0,
+          "q75": 1.0,
+          "iqr": 0.0,
+          "p2_5": 0.9745,
+          "p97_5": 1.0,
+          "min": 0.96,
+          "max": 1.0,
+          "mean": 0.996667
+        }
+      },
+      "CH-B": {
+        "chamber_role": "comparison",
+        "process_sigma_multiplier": 1.6,
+        "mean": {
+          "median": 1200.157993,
+          "q25": 1198.994402,
+          "q75": 1201.29623,
+          "iqr": 2.301827,
+          "p2_5": 1196.94764,
+          "p97_5": 1203.069372,
+          "min": 1196.553137,
+          "max": 1203.138754,
+          "mean": 1200.044046
+        },
+        "sigma_within": {
+          "median": 5.124831,
+          "q25": 5.076812,
+          "q75": 5.218167,
+          "iqr": 0.141356,
+          "p2_5": 4.993145,
+          "p97_5": 5.327788,
+          "min": 4.988836,
+          "max": 5.356729,
+          "mean": 5.14379
+        },
+        "sigma_overall": {
+          "median": 9.409261,
+          "q25": 9.019376,
+          "q75": 9.869884,
+          "iqr": 0.850509,
+          "p2_5": 8.558687,
+          "p97_5": 10.921125,
+          "min": 8.29491,
+          "max": 11.877712,
+          "mean": 9.528564
+        },
+        "cp": {
+          "median": 1.626085,
+          "q25": 1.596985,
+          "q75": 1.64145,
+          "iqr": 0.044465,
+          "p2_5": 1.564144,
+          "p97_5": 1.668955,
+          "min": 1.555676,
+          "max": 1.670396,
+          "mean": 1.620625
+        },
+        "cpk": {
+          "median": 1.521629,
+          "q25": 1.474813,
+          "q75": 1.609708,
+          "iqr": 0.134895,
+          "p2_5": 1.409962,
+          "p97_5": 1.652601,
+          "min": 1.395215,
+          "max": 1.655204,
+          "mean": 1.536404
+        },
+        "pp": {
+          "median": 0.885673,
+          "q25": 0.844329,
+          "q75": 0.92394,
+          "iqr": 0.079611,
+          "p2_5": 0.765159,
+          "p97_5": 0.974028,
+          "min": 0.701594,
+          "max": 1.004632,
+          "mean": 0.878898
+        },
+        "ppk": {
+          "median": 0.835152,
+          "q25": 0.779694,
+          "q75": 0.897141,
+          "iqr": 0.117447,
+          "p2_5": 0.712996,
+          "p97_5": 0.951323,
+          "min": 0.680203,
+          "max": 0.99956,
+          "mean": 0.833445
+        },
+        "lot_mean_cpk": {
+          "median": 1.005505,
+          "q25": 0.906016,
+          "q75": 1.052271,
+          "iqr": 0.146255,
+          "p2_5": 0.717398,
+          "p97_5": 1.24685,
+          "min": 0.687817,
+          "max": 1.283399,
+          "mean": 0.984723
+        },
+        "lot_mean_ppk": {
+          "median": 0.978042,
+          "q25": 0.898347,
+          "q75": 1.058261,
+          "iqr": 0.159913,
+          "p2_5": 0.812181,
+          "p97_5": 1.168848,
+          "min": 0.752343,
+          "max": 1.252786,
+          "mean": 0.984562
+        },
+        "wafer_yield": {
+          "median": 0.9856,
+          "q25": 0.9794,
+          "q75": 0.9894,
+          "iqr": 0.01,
+          "p2_5": 0.9638,
+          "p97_5": 0.99622,
+          "min": 0.9464,
+          "max": 0.9968,
+          "mean": 0.983253
+        },
+        "lot_yield": {
+          "median": 0.88,
+          "q25": 0.84,
+          "q75": 0.915,
+          "iqr": 0.075,
+          "p2_5": 0.7435,
+          "p97_5": 0.94,
+          "min": 0.7,
+          "max": 0.94,
+          "mean": 0.869333
+        }
+      }
+    },
+    "comparison": {
+      "mean_diff": {
+        "median": -0.395585,
+        "q25": -1.310626,
+        "q75": 2.098033,
+        "iqr": 3.408659,
+        "p2_5": -4.303231,
+        "p97_5": 4.858685,
+        "min": -4.667164,
+        "max": 5.793041,
+        "mean": 0.13275
+      },
+      "abs_mean_diff": {
+        "median": 1.560182,
+        "q25": 0.714122,
+        "q75": 2.666787,
+        "iqr": 1.952665,
+        "p2_5": 0.21872,
+        "p97_5": 4.97678,
+        "min": 0.144153,
+        "max": 5.793041,
+        "mean": 1.943404
+      },
+      "mean_match_tolerance": 3.0,
+      "means_within_tolerance": {
+        "count": 25,
+        "n": 30,
+        "rate": 0.833333,
+        "ci95": [
+          0.664356,
+          0.926635
+        ]
+      },
+      "welch_alpha": 0.05,
+      "welch_not_significant": {
+        "count": 22,
+        "n": 30,
+        "rate": 0.733333,
+        "ci95": [
+          0.55552,
+          0.858173
+        ]
+      },
+      "sigma_ratio_overall": {
+        "median": 1.527141,
+        "q25": 1.479956,
+        "q75": 1.64424,
+        "iqr": 0.164284,
+        "p2_5": 1.354784,
+        "p97_5": 1.84568,
+        "min": 1.335417,
+        "max": 1.88399,
+        "mean": 1.556712
+      },
+      "sigma_ratio_within": {
+        "median": 1.441249,
+        "q25": 1.414426,
+        "q75": 1.468335,
+        "iqr": 0.053909,
+        "p2_5": 1.386757,
+        "p97_5": 1.49167,
+        "min": 1.373154,
+        "max": 1.49505,
+        "mean": 1.44207
+      },
+      "cpk_diff": {
+        "median": -0.693017,
+        "q25": -0.807296,
+        "q75": -0.61009,
+        "iqr": 0.197206,
+        "p2_5": -0.857276,
+        "p97_5": -0.499794,
+        "min": -0.883411,
+        "max": -0.476086,
+        "mean": -0.70279
+      },
+      "ppk_diff": {
+        "median": -0.497198,
+        "q25": -0.534011,
+        "q75": -0.406931,
+        "iqr": 0.12708,
+        "p2_5": -0.648589,
+        "p97_5": -0.271879,
+        "min": -0.695027,
+        "max": -0.232826,
+        "mean": -0.472757
+      },
+      "wafer_yield_diff": {
+        "median": -0.0144,
+        "q25": -0.0206,
+        "q75": -0.0086,
+        "iqr": 0.012,
+        "p2_5": -0.03598,
+        "p97_5": -0.0032,
+        "min": -0.0528,
+        "max": -0.0032,
+        "mean": -0.016373
+      },
+      "lot_yield_diff": {
+        "median": -0.12,
+        "q25": -0.16,
+        "q75": -0.085,
+        "iqr": 0.075,
+        "p2_5": -0.251,
+        "p97_5": -0.06,
+        "min": -0.28,
+        "max": -0.06,
+        "mean": -0.127333
+      },
+      "comparison_lower_cpk": {
+        "count": 30,
+        "n": 30,
+        "rate": 1.0,
+        "ci95": [
+          0.886487,
+          1.0
+        ]
+      },
+      "comparison_lower_ppk": {
+        "count": 30,
+        "n": 30,
+        "rate": 1.0,
+        "ci95": [
+          0.886487,
+          1.0
+        ]
+      },
+      "comparison_lower_wafer_yield": {
+        "count": 30,
+        "n": 30,
+        "rate": 1.0,
+        "ci95": [
+          0.886487,
+          1.0
+        ]
+      },
+      "comparison_lower_lot_yield": {
+        "count": 30,
+        "n": 30,
+        "rate": 1.0,
+        "ci95": [
+          0.886487,
+          1.0
+        ]
+      },
+      "means_matched_and_ppk_lower": {
+        "count": 25,
+        "n": 30,
+        "rate": 0.833333,
+        "ci95": [
+          0.664356,
+          0.926635
+        ]
+      }
+    }
+  },
+  "canonical": {
+    "seed": 42,
+    "kpis": [
+      {
+        "role": "canonical",
+        "seed": 42,
+        "chamber_id": "CH-A",
+        "chamber_role": "reference",
+        "process_sigma_multiplier": 1.0,
+        "mean": 1198.180828,
+        "sigma_within": 3.534076,
+        "sigma_overall": 5.963788,
+        "cp": 2.357995,
+        "cpk": 2.186411,
+        "pp": 1.397322,
+        "ppk": 1.295643,
+        "lot_mean_cpk": 1.419983,
+        "lot_mean_ppk": 1.589079,
+        "n_measurements": 6250,
+        "n_lots": 50,
+        "measurement_pass_rate": 1.0,
+        "n_wafers": 1250,
+        "wafers_pass": 1250,
+        "wafer_yield": 1.0,
+        "wafer_yield_ci95_lo": 0.996936,
+        "wafer_yield_ci95_hi": 1.0,
+        "lots_pass": 50,
+        "lot_yield": 1.0,
+        "lot_yield_ci95_lo": 0.928652,
+        "lot_yield_ci95_hi": 1.0,
+        "pair_mean_diff": -1.203513,
+        "pair_sigma_ratio_overall": 1.540299,
+        "pair_sigma_ratio_within": 1.484526,
+        "pair_welch_p": 0.349679,
+        "pair_means_within_tolerance": true,
+        "pair_welch_not_significant": true
+      },
+      {
+        "role": "canonical",
+        "seed": 42,
+        "chamber_id": "CH-B",
+        "chamber_role": "comparison",
+        "process_sigma_multiplier": 1.6,
+        "mean": 1196.977315,
+        "sigma_within": 5.246429,
+        "sigma_overall": 9.186014,
+        "cp": 1.588382,
+        "cpk": 1.396335,
+        "pp": 0.907176,
+        "ppk": 0.797492,
+        "lot_mean_cpk": 0.994028,
+        "lot_mean_ppk": 0.960027,
+        "n_measurements": 6250,
+        "n_lots": 50,
+        "measurement_pass_rate": 0.99088,
+        "n_wafers": 1250,
+        "wafers_pass": 1230,
+        "wafer_yield": 0.984,
+        "wafer_yield_ci95_lo": 0.975415,
+        "wafer_yield_ci95_hi": 0.989619,
+        "lots_pass": 43,
+        "lot_yield": 0.86,
+        "lot_yield_ci95_lo": 0.738138,
+        "lot_yield_ci95_hi": 0.930492,
+        "pair_mean_diff": -1.203513,
+        "pair_sigma_ratio_overall": 1.540299,
+        "pair_sigma_ratio_within": 1.484526,
+        "pair_welch_p": 0.349679,
+        "pair_means_within_tolerance": true,
+        "pair_welch_not_significant": true
+      }
+    ]
+  },
+  "manifest": {
+    "run_id": "tool-chamber-comparison-20261121T172439Z-summary-36792e9b",
+    "case_name": "tool-chamber-comparison",
+    "timestamp_utc": "2026-11-21T17:24:39+00:00",
+    "git_sha": "679ab315b00e2a7fc077b6526bc01ad83a19b8b5",
+    "app_version": "0.0.0",
+    "dependency_lock_hash": "sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a",
+    "config_hash": "sha256:11dc0e0935de320558687b95b2afbe99bfcbfc22127a2b7e2bc8af7341606bc3",
+    "random_seed": null,
+    "seeds": {
+      "canonical": 42,
+      "summary": [
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2028,
+        2029
+      ]
+    },
+    "wall_time_s": 3.536,
+    "warnings": [],
+    "kpis": {
+      "CH-A": {
+        "process_sigma_multiplier": 1.0,
+        "mean_median": 1200.07531,
+        "cpk_median": 2.246824,
+        "ppk_median": 1.306901,
+        "ppk_iqr": [
+          1.25119,
+          1.386439
+        ],
+        "wafer_yield_median": 1.0,
+        "lot_yield_median": 1.0
+      },
+      "CH-B": {
+        "process_sigma_multiplier": 1.6,
+        "mean_median": 1200.157993,
+        "cpk_median": 1.521629,
+        "ppk_median": 0.835152,
+        "ppk_iqr": [
+          0.779694,
+          0.897141
+        ],
+        "wafer_yield_median": 0.9856,
+        "lot_yield_median": 0.88
+      },
+      "comparison": {
+        "mean_diff_median": -0.395585,
+        "mean_diff_iqr": [
+          -1.310626,
+          2.098033
+        ],
+        "means_within_tolerance_rate": 0.833333,
+        "welch_not_significant_rate": 0.733333,
+        "sigma_ratio_overall_median": 1.527141,
+        "ppk_diff_median": -0.497198,
+        "wafer_yield_diff_median": -0.0144,
+        "comparison_lower_ppk_rate": 1.0
+      }
+    },
+    "seeds_summary": {
+      "n_seeds": 30,
+      "seed_list_hash": "sha256:fd3bb6a908d74441fb8763e25a08ed448d1fdc50e61b4db7fea8014bd2fa3ef2"
+    }
+  },
+  "canonical_manifest": {
+    "run_id": "tool-chamber-comparison-20261121T172439Z-canonical-bb943a69",
+    "case_name": "tool-chamber-comparison",
+    "timestamp_utc": "2026-11-21T17:24:39+00:00",
+    "git_sha": "679ab315b00e2a7fc077b6526bc01ad83a19b8b5",
+    "app_version": "0.0.0",
+    "dependency_lock_hash": "sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a",
+    "config_hash": "sha256:11dc0e0935de320558687b95b2afbe99bfcbfc22127a2b7e2bc8af7341606bc3",
+    "random_seed": 42,
+    "seeds": {
+      "canonical": 42,
+      "summary": []
+    },
+    "wall_time_s": 3.536,
+    "warnings": [
+      "single canonical seed: a demo artifact, not a citable result"
+    ],
+    "kpis": {
+      "CH-A": {
+        "mean": 1198.180828,
+        "cpk": 2.186411,
+        "ppk": 1.295643,
+        "wafer_yield": 1.0,
+        "wafer_yield_ci95_lo": 0.996936,
+        "wafer_yield_ci95_hi": 1.0,
+        "lot_yield": 1.0,
+        "lot_yield_ci95_lo": 0.928652,
+        "lot_yield_ci95_hi": 1.0
+      },
+      "CH-B": {
+        "mean": 1196.977315,
+        "cpk": 1.396335,
+        "ppk": 0.797492,
+        "wafer_yield": 0.984,
+        "wafer_yield_ci95_lo": 0.975415,
+        "wafer_yield_ci95_hi": 0.989619,
+        "lot_yield": 0.86,
+        "lot_yield_ci95_lo": 0.738138,
+        "lot_yield_ci95_hi": 0.930492
+      },
+      "comparison": {
+        "mean_diff": -1.203513,
+        "sigma_ratio_overall": 1.540299,
+        "sigma_ratio_within": 1.484526,
+        "welch_p": 0.349679,
+        "means_within_tolerance": true,
+        "welch_not_significant": true
+      }
+    }
+  }
+}
