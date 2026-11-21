@@ -65,13 +65,18 @@ class ToolChamberConfig(BaseModel):
     depth_offset_sigma_nm / cd_bias_offset_sigma_nm parameterize the
     tool/chamber random effect (data dictionary section 5, item 2): a single
     offset is drawn once per chamber per simulation run from
-    Normal(0, sigma) and held fixed for the whole run.
+    Normal(0, sigma) and held fixed for the whole run. process_sigma_multiplier
+    is the chamber's steady-state scale on the lot/wafer (process-level) sigma.
     """
 
     tool_id: str
     chamber_id: str
     depth_offset_sigma_nm: float = Field(default=15.0, ge=0)
     cd_bias_offset_sigma_nm: float = Field(default=3.0, ge=0)
+    # steady-state baseline: multiplies this chamber's lot- and wafer-level sigma (etch_depth
+    # and cd_bias), compounding with any variance_inflation fault; site noise is unchanged
+    # (ADR 0004).
+    process_sigma_multiplier: float = Field(default=1.0, gt=0)
 
 
 class RecoveryAction(BaseModel):

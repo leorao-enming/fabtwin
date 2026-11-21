@@ -12,6 +12,8 @@ lock are listed below.
 **Amendments:** [ADR 0002](adr/0002-t3-review-fixes.md) (2026-11-21) — §6 fault
 metric scope, §7 detection window and `post_fault_alarms`, §8 DPPM defect
 definition as text.
+[ADR 0004](adr/0004-chamber-baseline-process-sigma.md) (2026-11-22) — §5 items 2/3
+per-chamber steady-state `process_sigma_multiplier`.
 
 ---
 
@@ -87,7 +89,11 @@ random seed:
 1. **Fixed recipe effect** — deterministic function of `recipe_id` setpoints.
 2. **Tool/chamber random effect** — a per-`(tool_id, chamber_id)` offset,
    drawn once per simulation run from a configured distribution.
-3. **Lot/wafer effect** — per-lot and per-wafer nested random effects.
+   A chamber may also carry a steady-state `process_sigma_multiplier` (default 1;
+   ADR 0004), recorded in the hidden truth; it acts on item 3, not on this offset.
+3. **Lot/wafer effect** — per-lot and per-wafer nested random effects. Their sigma
+   is scaled per chamber by `process_sigma_multiplier` (ADR 0004), compounding with
+   any `variance_inflation` fault; measurement noise (item 5) is not scaled.
 4. **Time-dependent drift/degradation** — deterministic or fault-driven trend
    over time (see §6); this is where fault schedules act.
 5. **Measurement noise** — i.i.d. noise added at the observation stage
