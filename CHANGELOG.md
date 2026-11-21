@@ -4,6 +4,27 @@ All notable changes to this project are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); this project uses `vX.Y.Z` tags
 only at real release Gates (T5 = v1.0.0), not for intermediate work.
 
+## [Xbar charts wired, validation gate widened] - 2026-11-22
+
+### Added
+
+- `analysis.run_xbar_r` / `run_xbar_s` (plus `extract_lot_subgroups`): Xbar-R and Xbar-S
+  on the simulator's observation table. Subgroup = one lot, observations = per-wafer means
+  of the metric (subgroup size = `lot_size_wafers`; Xbar-R needs 2..10). Phase I/II split by
+  lot like the other charts; one point per Phase II lot, out of control if the Xbar or the
+  R/S point is; both limit sets recorded in `limits.params`. No `false_alarm_target`
+  (a joint two-chart rule has no single multiplier to calibrate).
+- `tests/unit/test_analysis_xbar.py`.
+- `tests/validation/test_pca_known_answers.py` (eigenvalue, T^2 F-limit and SPE chi-square
+  known answers, copied from the unit tests) and
+  `tests/validation/test_detection_known_answers.py` (hand-built SPCRunResult with known
+  detection delay and pre/post-fault alarm counts).
+
+### Changed
+
+- The mandatory `scripts/validate.py` gate (`pytest tests/validation`) now covers PCA
+  monitoring and detection scoring; its docstring says so.
+
 ## [Unreleased]
 
 ### Added

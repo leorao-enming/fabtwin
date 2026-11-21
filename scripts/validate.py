@@ -3,12 +3,14 @@
 Runs `pytest tests/validation` — the known-answer/fixture/variance-
 decomposition suite (NIST worked examples for I-MR/EWMA/CUSUM/capability,
 a hand-verified fixture for Xbar-R, and the T1 variance-decomposition
-checks) — as the one mandatory check. tests/unit is intentionally NOT part
-of this check: `make test` already gates every PR on tests/unit, and this
-script's job is specifically the engineering-validation layer Overview
+checks, plus the PCA-monitoring known answers and the detection-scoring
+known answers, widened in the 2026-11-22 change) — as the one mandatory check.
+tests/unit is intentionally NOT part of this check: `make test` already gates every PR
+on tests/unit, and this script's job is specifically the engineering-validation layer Overview
 section 3.2 describes, not a second copy of the fast test suite.
 
-Still not covered by this check (until Gate T4 lands): no case study has
+Still not covered by this check (until Gate T4 lands): the Xbar-R/Xbar-S
+analysis wiring is covered by tests/unit only; no case study has
 been run yet, so no run_id/config_hash/random_seed here refers to a real
 case — this script validates the underlying methods, not a case result.
 """
