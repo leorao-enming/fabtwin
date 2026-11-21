@@ -119,7 +119,7 @@ def test_loader_missing_files_message(tmp_path):
 def test_loader_roundtrip(tmp_path):
     X, y = make_data(50, 8)
     (tmp_path / "secom.data").write_text(
-        "\n".join(" ".join("NaN" if np.isnan(v) else repr(v) for v in r) for r in X) + "\n"
+        "\n".join(" ".join("NaN" if np.isnan(v) else repr(float(v)) for v in r) for r in X) + "\n"
     )
     (tmp_path / "secom_labels.data").write_text(
         "\n".join(f'{1 if v else -1} "19/07/2008 11:55:00"' for v in y) + "\n"
