@@ -578,3 +578,90 @@ alarms at least once over its 40-lot Phase II (the event the calibration targets
 - `scripts/export_figures.py`: lists case figures (referenced in place by the report, no
   duplicate binaries); `--copy DIR` copies them.
 - `tests/unit/test_report.py`, and the generated `docs/report/report.md`/`report.html`.
+
+## [Cases 2 and 3] - 2026-11-22
+
+### Added
+
+- `fabtwin.cases`: two case kinds registered in `CASE_KINDS` (`run_case` unchanged).
+  - `chamber_comparison` (Case 2): per chamber, Cp/Cpk and Pp/Ppk **on site readings** -
+    the level the spec limits apply to (Cp/Cpk: within-lot pooled sigma, lot = subgroup;
+    Pp/Ppk: overall sigma). Lot-mean indices against the per-site limits are reported only
+    as `lot_mean_cpk`/`lot_mean_ppk`, to show the level mismatch flagged in the 2026-11-05
+    review. Wafer and lot yield with Wilson 95 % intervals, mean difference, sigma ratio,
+    Welch's t test on lot means, multi-seed summary (median, IQR, 2.5-97.5 %).
+  - `degradation_recovery` (Case 3): I-MR/EWMA/CUSUM with classical and calibrated limits;
+    alarm lead time = counterfactual breach - first alarm, where the counterfactual is the
+    same seed without the `recovery_action` (+60 lots). Per-chamber fixed-consumption random
+    streams (ADR 0002) make the two runs identical up to the maintenance; this is checked on
+    every seed and the run fails if it does not hold. Breach = first lot at/after onset
+    failing the lot-pass rule (secondary: lot mean outside spec). Capability/yield/DPPM per
+    window (baseline / degraded / after PM), post-maintenance alarms, and the ADR 0002
+    rollback check (missed runs that alarmed within 3 h after maintenance).
+- `configs/cases/case2_chamber_comparison.toml`, `case3_degradation_recovery.toml`
+  (canonical seed 42, summary seeds 2000-2029; magnitudes chosen on seeds 1000-1029, see the
+  comments). Case 2: CH-B `process_sigma_multiplier` 1.6, chamber offsets 1 nm (matched
+  chambers), spec 1200 +/- 25 nm per site, lot-pass threshold 1.0. Case 3: 0.3 nm/lot
+  etch_depth degradation and +0.05 defects/wafer/lot from lot 30, maintenance at lot 60,
+  lot-pass threshold 0.9 (with 1.0 a single chance site failure counted as the "breach").
+- `scripts/reproduce_cases.py`: per-kind outputs (`KIND_OUTPUTS`); Case 2 writes
+  `canonical_run.png` and `capability_comparison.png`, Case 3 `canonical_run.png`,
+  `before_after.png` and `lead_time_distribution.png`; READMEs generated from the numbers.
+  All three cases rebuild in ~26 s (case wall times 5.9 / 3.5 / 14.6 s); a second run is
+  identical except run_id/timestamp/wall time. Case 1 KPIs, results.csv and figures are
+  byte-identical to before.
+- `tests/unit/test_cases.py`: 2-3 seed runs of both kinds (schema-valid manifests, KPI
+  invariants, determinism), counterfactual comparability, site-level capability known
+  answer, config checks.
+
+### Measured (30 seeds; copied from cases/*/summary.json)
+
+Case 2 (CH-A x1.0 vs CH-B x1.6), median (IQR):
+
+| KPI | CH-A | CH-B |
+|---|---|---|
+| mean (nm) | 1200.08 | 1200.16 |
+| Ppk (site) | 1.31 (1.25-1.39) | 0.84 (0.78-0.90) |
+| Cpk (site, within-lot) | 2.25 | 1.52 |
+| wafer yield | 100.00 % | 98.56 % |
+| lot yield | 100 % | 88 % |
+
+- Means similar, capability and yield differ: mean difference median -0.40 nm (IQR -1.31 to
+  2.10); within the 3 nm matching tolerance in 25/30 seeds, Welch not significant in 22/30;
+  overall sigma ratio 1.53; CH-B has the lower Ppk and wafer yield in 30/30 seeds (Ppk
+  difference median -0.50, lot yield difference -12 points).
+- Cpk (within-lot sigma) is far above Ppk in both chambers because the lot-to-lot component
+  is left out; Ppk is the index that tracks yield here.
+
+Case 3 (maintenance 30 h after onset): counterfactual yield breach median 41.0 h after onset
+(IQR 31.75-45.0); in 6/30 seeds the breach would have come before the scheduled maintenance.
+
+| method / limits | detected before PM | lead time median (IQR) | alarm before breach | sibling FA | post-PM alarms (mean) |
+|---|---|---|---|---|---|
+| I-MR classical | 17/30 | 23.0 h (18.0-25.0) | 17/30 | 0.40 | 0.33 |
+| I-MR calibrated | 5/30 | 0.0 h (0.0-21.0) | 2/30 | 0.00 | 0.03 |
+| EWMA classical | 28/30 | 23.0 h (15.0-26.25) | 25/30 | 0.37 | 1.63 |
+| EWMA calibrated | 16/30 | 17.0 h (7.5-21.25) | 14/30 | 0.03 | 0.17 |
+| CUSUM classical | 29/30 | 22.0 h (15.0-26.0) | 26/30 | 0.37 | 18.9 |
+| CUSUM calibrated | 18/30 | 17.0 h (10.0-19.5) | 17/30 | 0.07 | 9.8 |
+
+- Before/after (CH-A, medians): Ppk 1.34 baseline / 1.00 degraded / 1.31 after PM (higher
+  after PM than degraded in 28/30 seeds); DPPM 3996 / 5475 / 3981; wafer yield 100 % /
+  99.87 % / 100 %; lot yield 100 % in all three windows.
+- Unfavourable, reported as is: with calibrated limits I-MR alarms before the breach in only
+  2/30 runs and EWMA/CUSUM in about half; classical limits give 17-26 h of median lead time
+  but alarm on the healthy sibling in 37-40 % of runs over the 70-lot Phase II. The
+  un-reset CUSUM keeps alarming for ~19 of the 30 post-PM lots (classical).
+- ADR 0002 rollback check: no run was scored as missed because its alarm landed just after
+  the maintenance. Calibrated sibling false-alarm rates (0.00 / 0.03 / 0.07) are consistent
+  with the 5 % target.
+
+### Not done
+
+- Wilson intervals on wafer yield treat wafers as independent; wafers of a lot share the
+  lot effect, so the per-seed intervals are too narrow (the seed spread is the honest
+  measure). No cluster-aware interval yet.
+- Case 3 does not reset charts at maintenance and does not simulate an alarm-triggered
+  maintenance; the lead time is measured against a fixed PM slot.
+- `defect_count` degradation in Case 3 is a modelling choice (same wear, more particles);
+  without it DPPM would not move.

@@ -1,0 +1,1681 @@
+{
+  "case": {
+    "name": "degradation-maintenance-recovery",
+    "kind": "degradation_recovery",
+    "title": "Case 3 - Degradation, maintenance, recovery",
+    "question": "Does the monitoring system give enough lead time to act before a slow degradation becomes a yield problem, and does the before/after comparison actually show recovery (not just \"alarm fired\")?"
+  },
+  "config_path": "configs/cases/case3_degradation_recovery.toml",
+  "config_hash": "sha256:41abaf30264be8fc077a7f542c4e66397ad82b9f5ffa480d1d3663c37aea7aa5",
+  "config": {
+    "case": {
+      "name": "degradation-maintenance-recovery",
+      "kind": "degradation_recovery",
+      "title": "Case 3 - Degradation, maintenance, recovery",
+      "question": "Does the monitoring system give enough lead time to act before a slow degradation becomes a yield problem, and does the before/after comparison actually show recovery (not just \"alarm fired\")?"
+    },
+    "seeds": {
+      "canonical": 42,
+      "summary_start": 2000,
+      "summary_count": 30
+    },
+    "simulation": {
+      "start_time": "2026-01-05T00:00:00",
+      "recipe": {
+        "recipe_id": "OX-ETCH-01",
+        "rf_power_w": 600.0,
+        "pressure_mtorr": 20.0,
+        "gas_flow_sccm": 100.0,
+        "etch_time_s": 60.0
+      },
+      "tool_chambers": [
+        {
+          "tool_id": "ETCH-01",
+          "chamber_id": "CH-A",
+          "depth_offset_sigma_nm": 1.0,
+          "cd_bias_offset_sigma_nm": 0.3,
+          "process_sigma_multiplier": 1.0
+        },
+        {
+          "tool_id": "ETCH-01",
+          "chamber_id": "CH-B",
+          "depth_offset_sigma_nm": 1.0,
+          "cd_bias_offset_sigma_nm": 0.3,
+          "process_sigma_multiplier": 1.0
+        }
+      ],
+      "hierarchy": {
+        "lot_size_wafers": 25,
+        "sites_per_wafer": 5,
+        "n_lots": 90,
+        "lot_interval_minutes": 60.0
+      },
+      "random_effects": {
+        "lot_sigma_nm": 5.0,
+        "wafer_sigma_nm": 3.0,
+        "site_noise_sigma_nm": 2.0,
+        "cd_bias_lot_sigma_nm": 1.0,
+        "cd_bias_wafer_sigma_nm": 0.5,
+        "cd_bias_noise_sigma_nm": 0.5,
+        "defect_count_base_rate": 2.0
+      },
+      "faults": [
+        {
+          "event_id": "CASE3-DEGR-A-DEPTH",
+          "fault_type": "monotonic_equipment_degradation",
+          "onset": "2026-01-06T06:00:00",
+          "duration_s": null,
+          "affected_scope": {
+            "tool_id": "ETCH-01",
+            "chamber_id": "CH-A",
+            "metric": "etch_depth"
+          },
+          "magnitude": 0.3,
+          "recovery_action": {
+            "timestamp": "2026-01-07T12:00:00",
+            "action_type": "preventive_maintenance",
+            "description": "wet clean and consumable parts swap on CH-A"
+          }
+        },
+        {
+          "event_id": "CASE3-DEGR-A-DEFECT",
+          "fault_type": "monotonic_equipment_degradation",
+          "onset": "2026-01-06T06:00:00",
+          "duration_s": null,
+          "affected_scope": {
+            "tool_id": "ETCH-01",
+            "chamber_id": "CH-A",
+            "metric": "defect_count"
+          },
+          "magnitude": 0.05,
+          "recovery_action": {
+            "timestamp": "2026-01-07T12:00:00",
+            "action_type": "preventive_maintenance",
+            "description": "wet clean and consumable parts swap on CH-A"
+          }
+        }
+      ]
+    },
+    "analysis": {
+      "metric": "etch_depth",
+      "tool_id": "ETCH-01",
+      "faulted_chamber_id": "CH-A",
+      "sibling_chamber_id": "CH-B",
+      "fault_event_id": "CASE3-DEGR-A-DEPTH",
+      "phase_i_n_lots": 20,
+      "false_alarm_target": 0.05,
+      "limit_types": [
+        "classical",
+        "calibrated"
+      ],
+      "lot_pass_threshold": 0.9,
+      "counterfactual_extra_lots": 60,
+      "spec": {
+        "lsl": 1175.0,
+        "usl": 1225.0
+      },
+      "dppm": {
+        "opportunities_per_wafer": 500,
+        "defect_definition": "any defect reported by post-etch inspection (defect_count); one opportunity per die, 500 die per wafer"
+      },
+      "methods": {
+        "I-MR": {},
+        "EWMA": {
+          "lam": 0.3,
+          "l_factor": 3.0
+        },
+        "CUSUM": {
+          "k_sigma": 0.5,
+          "h_sigma": 5.0
+        }
+      }
+    }
+  },
+  "summary": {
+    "n_seeds": 30,
+    "metric": "etch_depth",
+    "spec": {
+      "lsl": 1175.0,
+      "usl": 1225.0
+    },
+    "lot_pass_threshold": 0.9,
+    "dppm": {
+      "opportunities_per_wafer": 500,
+      "defect_definition": "any defect reported by post-etch inspection (defect_count); one opportunity per die, 500 die per wafer"
+    },
+    "capability_level": "site readings: the spec limits are per-site limits, so Cp/Cpk (within-lot pooled sigma) and Pp/Ppk (overall sigma) are computed on individual site readings, not on lot means; lot_mean_cpk/lot_mean_ppk are shown only to illustrate how lot means against per-site limits overstate capability",
+    "windows_definition": {
+      "baseline": "lots before the degradation onset",
+      "degraded": "lots from onset up to (not including) the maintenance timestamp",
+      "post_maintenance": "lots at or after the maintenance timestamp"
+    },
+    "counterfactual": {
+      "definition": "first lot at or after onset, in the same-seed run without the recovery_action, whose wafer pass fraction is below the lot-pass threshold (0.9); secondary: first lot whose lot mean is outside the spec limits",
+      "breach_h_after_onset": {
+        "median": 41.0,
+        "q25": 31.75,
+        "q75": 45.0,
+        "iqr": 13.25,
+        "p2_5": 20.625,
+        "p97_5": 61.375,
+        "min": 17.0,
+        "max": 65.0,
+        "mean": 39.3
+      },
+      "breach_censored": {
+        "count": 0,
+        "n": 30,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.113513
+        ]
+      },
+      "breach_before_maintenance": {
+        "count": 6,
+        "n": 30,
+        "rate": 0.2,
+        "ci95": [
+          0.095051,
+          0.373057
+        ]
+      },
+      "maintenance_h_after_onset": 30.0,
+      "mean_breach_h_after_onset": {
+        "median": 58.5,
+        "q25": 54.25,
+        "q75": 67.25,
+        "iqr": 13.0,
+        "p2_5": 48.9,
+        "p97_5": 77.275,
+        "min": 46.0,
+        "max": 78.0,
+        "mean": 60.6
+      },
+      "mean_breach_censored": {
+        "count": 0,
+        "n": 30,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.113513
+        ]
+      }
+    },
+    "detection": {
+      "I-MR": {
+        "classical": {
+          "n_seeds": 30,
+          "detection": {
+            "count": 17,
+            "n": 30,
+            "rate": 0.566667,
+            "ci95": [
+              0.391973,
+              0.726225
+            ]
+          },
+          "detection_delay_h": {
+            "median": 19.0,
+            "q25": 11.0,
+            "q75": 26.0,
+            "iqr": 15.0,
+            "p2_5": 0.4,
+            "p97_5": 27.6,
+            "min": 0.0,
+            "max": 28.0,
+            "mean": 17.352941
+          },
+          "lead_time_h": {
+            "median": 23.0,
+            "q25": 18.0,
+            "q75": 25.0,
+            "iqr": 7.0,
+            "p2_5": 4.8,
+            "p97_5": 34.0,
+            "min": 4.0,
+            "max": 36.0,
+            "mean": 21.294118
+          },
+          "lead_time_censored": 0,
+          "alarm_before_breach": {
+            "count": 17,
+            "n": 30,
+            "rate": 0.566667,
+            "ci95": [
+              0.391973,
+              0.726225
+            ]
+          },
+          "lead_time_to_mean_breach_h": {
+            "median": 43.0,
+            "q25": 36.0,
+            "q75": 49.0,
+            "iqr": 13.0,
+            "p2_5": 26.2,
+            "p97_5": 69.2,
+            "min": 25.0,
+            "max": 76.0,
+            "mean": 43.941176
+          },
+          "faulted_pre_fault_false_alarm": {
+            "count": 2,
+            "n": 30,
+            "rate": 0.066667,
+            "ci95": [
+              0.018477,
+              0.213235
+            ]
+          },
+          "post_fault_any_alarm": {
+            "count": 7,
+            "n": 30,
+            "rate": 0.233333,
+            "ci95": [
+              0.117924,
+              0.409283
+            ]
+          },
+          "post_fault_alarms_mean": 0.333333,
+          "last_post_maintenance_alarm_h": {
+            "median": 20.0,
+            "q25": 16.0,
+            "q75": 22.5,
+            "iqr": 6.5,
+            "p2_5": 10.75,
+            "p97_5": 27.25,
+            "min": 10.0,
+            "max": 28.0,
+            "mean": 19.285714
+          },
+          "missed_but_alarmed_just_after_maintenance": 0,
+          "late_alarm_window_h": 3.0,
+          "sibling_false_alarm": {
+            "count": 12,
+            "n": 30,
+            "rate": 0.4,
+            "ci95": [
+              0.245906,
+              0.576796
+            ]
+          },
+          "limit_multiplier": null
+        },
+        "calibrated": {
+          "n_seeds": 30,
+          "detection": {
+            "count": 5,
+            "n": 30,
+            "rate": 0.166667,
+            "ci95": [
+              0.073365,
+              0.335644
+            ]
+          },
+          "detection_delay_h": {
+            "median": 22.0,
+            "q25": 21.0,
+            "q75": 24.0,
+            "iqr": 3.0,
+            "p2_5": 2.1,
+            "p97_5": 28.5,
+            "min": 0.0,
+            "max": 29.0,
+            "mean": 19.2
+          },
+          "lead_time_h": {
+            "median": 0.0,
+            "q25": 0.0,
+            "q75": 21.0,
+            "iqr": 21.0,
+            "p2_5": 0.0,
+            "p97_5": 26.4,
+            "min": 0.0,
+            "max": 27.0,
+            "mean": 9.6
+          },
+          "lead_time_censored": 0,
+          "alarm_before_breach": {
+            "count": 2,
+            "n": 30,
+            "rate": 0.066667,
+            "ci95": [
+              0.018477,
+              0.213235
+            ]
+          },
+          "lead_time_to_mean_breach_h": {
+            "median": 48.0,
+            "q25": 29.0,
+            "q75": 53.0,
+            "iqr": 24.0,
+            "p2_5": 28.1,
+            "p97_5": 58.4,
+            "min": 28.0,
+            "max": 59.0,
+            "mean": 43.4
+          },
+          "faulted_pre_fault_false_alarm": {
+            "count": 1,
+            "n": 30,
+            "rate": 0.033333,
+            "ci95": [
+              0.005909,
+              0.166704
+            ]
+          },
+          "post_fault_any_alarm": {
+            "count": 1,
+            "n": 30,
+            "rate": 0.033333,
+            "ci95": [
+              0.005909,
+              0.166704
+            ]
+          },
+          "post_fault_alarms_mean": 0.033333,
+          "last_post_maintenance_alarm_h": {
+            "median": 28.0,
+            "q25": 28.0,
+            "q75": 28.0,
+            "iqr": 0.0,
+            "p2_5": 28.0,
+            "p97_5": 28.0,
+            "min": 28.0,
+            "max": 28.0,
+            "mean": 28.0
+          },
+          "missed_but_alarmed_just_after_maintenance": 0,
+          "late_alarm_window_h": 3.0,
+          "sibling_false_alarm": {
+            "count": 0,
+            "n": 30,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.113513
+            ]
+          },
+          "limit_multiplier": 4.204029,
+          "calibration_check": {
+            "target": 0.05,
+            "target_inside_sibling_ci95": true
+          }
+        }
+      },
+      "EWMA": {
+        "classical": {
+          "n_seeds": 30,
+          "detection": {
+            "count": 28,
+            "n": 30,
+            "rate": 0.933333,
+            "ci95": [
+              0.786765,
+              0.981523
+            ]
+          },
+          "detection_delay_h": {
+            "median": 19.0,
+            "q25": 14.0,
+            "q75": 22.0,
+            "iqr": 8.0,
+            "p2_5": 3.375,
+            "p97_5": 27.65,
+            "min": 0.0,
+            "max": 29.0,
+            "mean": 18.035714
+          },
+          "lead_time_h": {
+            "median": 23.0,
+            "q25": 15.0,
+            "q75": 26.25,
+            "iqr": 11.25,
+            "p2_5": -2.275,
+            "p97_5": 39.275,
+            "min": -7.0,
+            "max": 44.0,
+            "mean": 20.25
+          },
+          "lead_time_censored": 0,
+          "alarm_before_breach": {
+            "count": 25,
+            "n": 30,
+            "rate": 0.833333,
+            "ci95": [
+              0.664356,
+              0.926635
+            ]
+          },
+          "lead_time_to_mean_breach_h": {
+            "median": 42.5,
+            "q25": 33.75,
+            "q75": 51.25,
+            "iqr": 17.5,
+            "p2_5": 23.025,
+            "p97_5": 63.325,
+            "min": 21.0,
+            "max": 64.0,
+            "mean": 42.035714
+          },
+          "faulted_pre_fault_false_alarm": {
+            "count": 2,
+            "n": 30,
+            "rate": 0.066667,
+            "ci95": [
+              0.018477,
+              0.213235
+            ]
+          },
+          "post_fault_any_alarm": {
+            "count": 18,
+            "n": 30,
+            "rate": 0.6,
+            "ci95": [
+              0.423204,
+              0.754094
+            ]
+          },
+          "post_fault_alarms_mean": 1.633333,
+          "last_post_maintenance_alarm_h": {
+            "median": 12.5,
+            "q25": 1.0,
+            "q75": 25.25,
+            "iqr": 24.25,
+            "p2_5": 0.0,
+            "p97_5": 28.575,
+            "min": 0.0,
+            "max": 29.0,
+            "mean": 12.833333
+          },
+          "missed_but_alarmed_just_after_maintenance": 0,
+          "late_alarm_window_h": 3.0,
+          "sibling_false_alarm": {
+            "count": 11,
+            "n": 30,
+            "rate": 0.366667,
+            "ci95": [
+              0.218739,
+              0.544864
+            ]
+          },
+          "limit_multiplier": null
+        },
+        "calibrated": {
+          "n_seeds": 30,
+          "detection": {
+            "count": 16,
+            "n": 30,
+            "rate": 0.533333,
+            "ci95": [
+              0.361423,
+              0.697676
+            ]
+          },
+          "detection_delay_h": {
+            "median": 22.5,
+            "q25": 21.0,
+            "q75": 27.0,
+            "iqr": 6.0,
+            "p2_5": 16.5,
+            "p97_5": 28.25,
+            "min": 15.0,
+            "max": 29.0,
+            "mean": 23.375
+          },
+          "lead_time_h": {
+            "median": 17.0,
+            "q25": 7.5,
+            "q75": 21.25,
+            "iqr": 13.75,
+            "p2_5": 0.0,
+            "p97_5": 37.875,
+            "min": 0.0,
+            "max": 39.0,
+            "mean": 15.8125
+          },
+          "lead_time_censored": 0,
+          "alarm_before_breach": {
+            "count": 14,
+            "n": 30,
+            "rate": 0.466667,
+            "ci95": [
+              0.302324,
+              0.638577
+            ]
+          },
+          "lead_time_to_mean_breach_h": {
+            "median": 38.5,
+            "q25": 31.0,
+            "q75": 44.25,
+            "iqr": 13.25,
+            "p2_5": 25.0,
+            "p97_5": 57.25,
+            "min": 25.0,
+            "max": 58.0,
+            "mean": 38.8125
+          },
+          "faulted_pre_fault_false_alarm": {
+            "count": 1,
+            "n": 30,
+            "rate": 0.033333,
+            "ci95": [
+              0.005909,
+              0.166704
+            ]
+          },
+          "post_fault_any_alarm": {
+            "count": 4,
+            "n": 30,
+            "rate": 0.133333,
+            "ci95": [
+              0.053097,
+              0.296813
+            ]
+          },
+          "post_fault_alarms_mean": 0.166667,
+          "last_post_maintenance_alarm_h": {
+            "median": 0.5,
+            "q25": 0.0,
+            "q75": 3.75,
+            "iqr": 3.75,
+            "p2_5": 0.0,
+            "p97_5": 11.175,
+            "min": 0.0,
+            "max": 12.0,
+            "mean": 3.25
+          },
+          "missed_but_alarmed_just_after_maintenance": 0,
+          "late_alarm_window_h": 3.0,
+          "sibling_false_alarm": {
+            "count": 1,
+            "n": 30,
+            "rate": 0.033333,
+            "ci95": [
+              0.005909,
+              0.166704
+            ]
+          },
+          "limit_multiplier": 4.427158,
+          "calibration_check": {
+            "target": 0.05,
+            "target_inside_sibling_ci95": true
+          }
+        }
+      },
+      "CUSUM": {
+        "classical": {
+          "n_seeds": 30,
+          "detection": {
+            "count": 29,
+            "n": 30,
+            "rate": 0.966667,
+            "ci95": [
+              0.833296,
+              0.994091
+            ]
+          },
+          "detection_delay_h": {
+            "median": 19.0,
+            "q25": 14.0,
+            "q75": 24.0,
+            "iqr": 10.0,
+            "p2_5": 5.2,
+            "p97_5": 27.6,
+            "min": 1.0,
+            "max": 29.0,
+            "mean": 18.344828
+          },
+          "lead_time_h": {
+            "median": 22.0,
+            "q25": 15.0,
+            "q75": 26.0,
+            "iqr": 11.0,
+            "p2_5": -2.8,
+            "p97_5": 39.8,
+            "min": -7.0,
+            "max": 44.0,
+            "mean": 20.068966
+          },
+          "lead_time_censored": 0,
+          "alarm_before_breach": {
+            "count": 26,
+            "n": 30,
+            "rate": 0.866667,
+            "ci95": [
+              0.703187,
+              0.946903
+            ]
+          },
+          "lead_time_to_mean_breach_h": {
+            "median": 44.0,
+            "q25": 32.0,
+            "q75": 46.0,
+            "iqr": 14.0,
+            "p2_5": 23.4,
+            "p97_5": 64.8,
+            "min": 22.0,
+            "max": 76.0,
+            "mean": 41.655172
+          },
+          "faulted_pre_fault_false_alarm": {
+            "count": 2,
+            "n": 30,
+            "rate": 0.066667,
+            "ci95": [
+              0.018477,
+              0.213235
+            ]
+          },
+          "post_fault_any_alarm": {
+            "count": 29,
+            "n": 30,
+            "rate": 0.966667,
+            "ci95": [
+              0.833296,
+              0.994091
+            ]
+          },
+          "post_fault_alarms_mean": 18.9,
+          "last_post_maintenance_alarm_h": {
+            "median": 27.0,
+            "q25": 12.0,
+            "q75": 29.0,
+            "iqr": 17.0,
+            "p2_5": 0.7,
+            "p97_5": 29.0,
+            "min": 0.0,
+            "max": 29.0,
+            "mean": 20.413793
+          },
+          "missed_but_alarmed_just_after_maintenance": 0,
+          "late_alarm_window_h": 3.0,
+          "sibling_false_alarm": {
+            "count": 11,
+            "n": 30,
+            "rate": 0.366667,
+            "ci95": [
+              0.218739,
+              0.544864
+            ]
+          },
+          "limit_multiplier": null
+        },
+        "calibrated": {
+          "n_seeds": 30,
+          "detection": {
+            "count": 18,
+            "n": 30,
+            "rate": 0.6,
+            "ci95": [
+              0.423204,
+              0.754094
+            ]
+          },
+          "detection_delay_h": {
+            "median": 23.0,
+            "q25": 21.25,
+            "q75": 25.0,
+            "iqr": 3.75,
+            "p2_5": 18.85,
+            "p97_5": 27.575,
+            "min": 18.0,
+            "max": 28.0,
+            "mean": 23.222222
+          },
+          "lead_time_h": {
+            "median": 17.0,
+            "q25": 10.0,
+            "q75": 19.5,
+            "iqr": 9.5,
+            "p2_5": -1.75,
+            "p97_5": 34.725,
+            "min": -6.0,
+            "max": 36.0,
+            "mean": 15.777778
+          },
+          "lead_time_censored": 0,
+          "alarm_before_breach": {
+            "count": 17,
+            "n": 30,
+            "rate": 0.566667,
+            "ci95": [
+              0.391973,
+              0.726225
+            ]
+          },
+          "lead_time_to_mean_breach_h": {
+            "median": 36.5,
+            "q25": 32.25,
+            "q75": 42.5,
+            "iqr": 10.25,
+            "p2_5": 23.275,
+            "p97_5": 55.3,
+            "min": 22.0,
+            "max": 57.0,
+            "mean": 37.611111
+          },
+          "faulted_pre_fault_false_alarm": {
+            "count": 0,
+            "n": 30,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.113513
+            ]
+          },
+          "post_fault_any_alarm": {
+            "count": 17,
+            "n": 30,
+            "rate": 0.566667,
+            "ci95": [
+              0.391973,
+              0.726225
+            ]
+          },
+          "post_fault_alarms_mean": 9.8,
+          "last_post_maintenance_alarm_h": {
+            "median": 23.0,
+            "q25": 11.0,
+            "q75": 29.0,
+            "iqr": 18.0,
+            "p2_5": 2.6,
+            "p97_5": 29.0,
+            "min": 1.0,
+            "max": 29.0,
+            "mean": 19.411765
+          },
+          "missed_but_alarmed_just_after_maintenance": 0,
+          "late_alarm_window_h": 3.0,
+          "sibling_false_alarm": {
+            "count": 2,
+            "n": 30,
+            "rate": 0.066667,
+            "ci95": [
+              0.018477,
+              0.213235
+            ]
+          },
+          "limit_multiplier": 12.725426,
+          "calibration_check": {
+            "target": 0.05,
+            "target_inside_sibling_ci95": true
+          }
+        }
+      }
+    },
+    "windows": {
+      "baseline": {
+        "mean": {
+          "median": 1199.836897,
+          "q25": 1198.60274,
+          "q75": 1200.812643,
+          "iqr": 2.209903,
+          "p2_5": 1197.532852,
+          "p97_5": 1202.447361,
+          "min": 1197.130663,
+          "max": 1202.666224,
+          "mean": 1199.859508
+        },
+        "cpk": {
+          "median": 2.203439,
+          "q25": 2.168494,
+          "q75": 2.266954,
+          "iqr": 0.09846,
+          "p2_5": 2.06714,
+          "p97_5": 2.34995,
+          "min": 2.062994,
+          "max": 2.387632,
+          "mean": 2.215283
+        },
+        "ppk": {
+          "median": 1.336774,
+          "q25": 1.21687,
+          "q75": 1.408732,
+          "iqr": 0.191862,
+          "p2_5": 1.068286,
+          "p97_5": 1.480322,
+          "min": 0.982565,
+          "max": 1.531389,
+          "mean": 1.303528
+        },
+        "wafer_yield": {
+          "median": 1.0,
+          "q25": 1.0,
+          "q75": 1.0,
+          "iqr": 0.0,
+          "p2_5": 0.994766,
+          "p97_5": 1.0,
+          "min": 0.988,
+          "max": 1.0,
+          "mean": 0.999422
+        },
+        "lot_yield": {
+          "median": 1.0,
+          "q25": 1.0,
+          "q75": 1.0,
+          "iqr": 0.0,
+          "p2_5": 0.990833,
+          "p97_5": 1.0,
+          "min": 0.966667,
+          "max": 1.0,
+          "mean": 0.998889
+        },
+        "dppm": {
+          "median": 3996.0,
+          "q25": 3948.666667,
+          "q75": 4040.0,
+          "iqr": 91.333333,
+          "p2_5": 3881.8,
+          "p97_5": 4145.2,
+          "min": 3837.333333,
+          "max": 4218.666667,
+          "mean": 3996.8
+        }
+      },
+      "degraded": {
+        "mean": {
+          "median": 1204.532864,
+          "q25": 1203.669687,
+          "q75": 1205.427857,
+          "iqr": 1.75817,
+          "p2_5": 1201.448085,
+          "p97_5": 1207.128437,
+          "min": 1201.273884,
+          "max": 1207.26738,
+          "mean": 1204.503698
+        },
+        "cpk": {
+          "median": 1.903,
+          "q25": 1.831519,
+          "q75": 1.98828,
+          "iqr": 0.156761,
+          "p2_5": 1.723665,
+          "p97_5": 2.17816,
+          "min": 1.66733,
+          "max": 2.193633,
+          "mean": 1.920875
+        },
+        "ppk": {
+          "median": 1.003987,
+          "q25": 0.909475,
+          "q75": 1.115855,
+          "iqr": 0.20638,
+          "p2_5": 0.875694,
+          "p97_5": 1.275595,
+          "min": 0.858873,
+          "max": 1.342879,
+          "mean": 1.028126
+        },
+        "wafer_yield": {
+          "median": 0.998667,
+          "q25": 0.996333,
+          "q75": 1.0,
+          "iqr": 0.003667,
+          "p2_5": 0.991633,
+          "p97_5": 1.0,
+          "min": 0.990667,
+          "max": 1.0,
+          "mean": 0.9976
+        },
+        "lot_yield": {
+          "median": 1.0,
+          "q25": 1.0,
+          "q75": 1.0,
+          "iqr": 0.0,
+          "p2_5": 0.9575,
+          "p97_5": 1.0,
+          "min": 0.933333,
+          "max": 1.0,
+          "mean": 0.992222
+        },
+        "dppm": {
+          "median": 5474.666667,
+          "q25": 5404.0,
+          "q75": 5546.0,
+          "iqr": 142.0,
+          "p2_5": 5217.0,
+          "p97_5": 5685.266667,
+          "min": 5149.333333,
+          "max": 5741.333333,
+          "mean": 5470.4
+        }
+      },
+      "post_maintenance": {
+        "mean": {
+          "median": 1199.826624,
+          "q25": 1198.891836,
+          "q75": 1201.091036,
+          "iqr": 2.1992,
+          "p2_5": 1196.663527,
+          "p97_5": 1201.936181,
+          "min": 1196.341396,
+          "max": 1202.190591,
+          "mean": 1199.695444
+        },
+        "cpk": {
+          "median": 2.224348,
+          "q25": 2.166741,
+          "q75": 2.300486,
+          "iqr": 0.133746,
+          "p2_5": 2.026379,
+          "p97_5": 2.372638,
+          "min": 2.018669,
+          "max": 2.427618,
+          "mean": 2.224403
+        },
+        "ppk": {
+          "median": 1.307541,
+          "q25": 1.235475,
+          "q75": 1.379328,
+          "iqr": 0.143853,
+          "p2_5": 0.983149,
+          "p97_5": 1.477479,
+          "min": 0.961481,
+          "max": 1.510349,
+          "mean": 1.292952
+        },
+        "wafer_yield": {
+          "median": 1.0,
+          "q25": 1.0,
+          "q75": 1.0,
+          "iqr": 0.0,
+          "p2_5": 0.998667,
+          "p97_5": 1.0,
+          "min": 0.998667,
+          "max": 1.0,
+          "mean": 0.999733
+        },
+        "lot_yield": {
+          "median": 1.0,
+          "q25": 1.0,
+          "q75": 1.0,
+          "iqr": 0.0,
+          "p2_5": 1.0,
+          "p97_5": 1.0,
+          "min": 1.0,
+          "max": 1.0,
+          "mean": 1.0
+        },
+        "dppm": {
+          "median": 3981.333333,
+          "q25": 3922.666667,
+          "q75": 4074.0,
+          "iqr": 151.333333,
+          "p2_5": 3805.333333,
+          "p97_5": 4212.133334,
+          "min": 3805.333333,
+          "max": 4216.0,
+          "mean": 4002.044444
+        }
+      }
+    },
+    "before_after": {
+      "post_minus_degraded": {
+        "mean": {
+          "median": -4.703002,
+          "q25": -6.136679,
+          "q75": -3.536364,
+          "iqr": 2.600315,
+          "p2_5": -7.491621,
+          "p97_5": -1.793423,
+          "min": -7.537991,
+          "max": -0.912722,
+          "mean": -4.808253
+        },
+        "cpk": {
+          "median": 0.331206,
+          "q25": 0.188418,
+          "q75": 0.408391,
+          "iqr": 0.219973,
+          "p2_5": -0.060471,
+          "p97_5": 0.582495,
+          "min": -0.100793,
+          "max": 0.671476,
+          "mean": 0.303528
+        },
+        "ppk": {
+          "median": 0.265106,
+          "q25": 0.184963,
+          "q75": 0.391623,
+          "iqr": 0.20666,
+          "p2_5": -0.130876,
+          "p97_5": 0.537852,
+          "min": -0.159115,
+          "max": 0.557806,
+          "mean": 0.264826
+        },
+        "wafer_yield": {
+          "median": 0.001333,
+          "q25": 0.0,
+          "q75": 0.003667,
+          "iqr": 0.003667,
+          "p2_5": -0.000367,
+          "p97_5": 0.008,
+          "min": -0.001333,
+          "max": 0.008,
+          "mean": 0.002133
+        },
+        "lot_yield": {
+          "median": 0.0,
+          "q25": 0.0,
+          "q75": 0.0,
+          "iqr": 0.0,
+          "p2_5": 0.0,
+          "p97_5": 0.0425,
+          "min": 0.0,
+          "max": 0.066667,
+          "mean": 0.007778
+        },
+        "dppm": {
+          "median": -1508.0,
+          "q25": -1570.000001,
+          "q75": -1353.999999,
+          "iqr": 216.000001,
+          "p2_5": -1700.066666,
+          "p97_5": -1202.8,
+          "min": -1760.0,
+          "max": -1168.0,
+          "mean": -1468.355556
+        }
+      },
+      "post_minus_baseline": {
+        "mean": {
+          "median": -0.157508,
+          "q25": -1.095225,
+          "q75": 0.857541,
+          "iqr": 1.952766,
+          "p2_5": -3.193151,
+          "p97_5": 2.836472,
+          "min": -3.52786,
+          "max": 3.965315,
+          "mean": -0.164063
+        },
+        "cpk": {
+          "median": 0.014006,
+          "q25": -0.03316,
+          "q75": 0.080193,
+          "iqr": 0.113353,
+          "p2_5": -0.204532,
+          "p97_5": 0.164318,
+          "min": -0.262637,
+          "max": 0.177608,
+          "mean": 0.00912
+        },
+        "ppk": {
+          "median": -0.003312,
+          "q25": -0.14967,
+          "q75": 0.085531,
+          "iqr": 0.235201,
+          "p2_5": -0.309648,
+          "p97_5": 0.29409,
+          "min": -0.383834,
+          "max": 0.296852,
+          "mean": -0.010576
+        },
+        "wafer_yield": {
+          "median": 0.0,
+          "q25": 0.0,
+          "q75": 0.0,
+          "iqr": 0.0,
+          "p2_5": -0.001333,
+          "p97_5": 0.005234,
+          "min": -0.001333,
+          "max": 0.012,
+          "mean": 0.000311
+        },
+        "lot_yield": {
+          "median": 0.0,
+          "q25": 0.0,
+          "q75": 0.0,
+          "iqr": 0.0,
+          "p2_5": 0.0,
+          "p97_5": 0.009167,
+          "min": 0.0,
+          "max": 0.033333,
+          "mean": 0.001111
+        },
+        "dppm": {
+          "median": -18.666667,
+          "q25": -72.0,
+          "q75": 100.666667,
+          "iqr": 172.666667,
+          "p2_5": -314.2,
+          "p97_5": 247.333334,
+          "min": -320.0,
+          "max": 344.0,
+          "mean": 5.244445
+        }
+      },
+      "post_ppk_above_degraded": {
+        "count": 28,
+        "n": 30,
+        "rate": 0.933333,
+        "ci95": [
+          0.786765,
+          0.981523
+        ]
+      }
+    }
+  },
+  "canonical": {
+    "seed": 42,
+    "kpis": [
+      {
+        "role": "canonical",
+        "seed": 42,
+        "method": "I-MR",
+        "limit_type": "classical",
+        "detected": false,
+        "detection_delay_h": null,
+        "first_alarm_timestamp": null,
+        "lead_time_h": null,
+        "lead_time_censored": false,
+        "alarm_before_breach": false,
+        "lead_time_to_mean_breach_h": null,
+        "pre_fault_false_alarms": 0,
+        "post_fault_alarms": 0,
+        "first_post_maintenance_alarm_h": null,
+        "last_post_maintenance_alarm_h": null,
+        "sibling_any_alarm": false,
+        "sibling_alarm_count": 0,
+        "limit_multiplier": null,
+        "n_phase_i": 20,
+        "n_phase_ii": 70,
+        "cf_breach_timestamp": "2026-01-08T05:00:00",
+        "cf_breach_h_after_onset": 47.0,
+        "cf_breach_censored": false,
+        "cf_mean_breach_h_after_onset": 58.0,
+        "breach_before_maintenance": false,
+        "baseline_mean": 1198.570066,
+        "baseline_cpk": 2.239125,
+        "baseline_ppk": 1.268718,
+        "baseline_wafer_yield": 1.0,
+        "baseline_lot_yield": 1.0,
+        "baseline_dppm": 3960.0,
+        "degraded_mean": 1202.635676,
+        "degraded_cpk": 2.074322,
+        "degraded_ppk": 1.128857,
+        "degraded_wafer_yield": 1.0,
+        "degraded_lot_yield": 1.0,
+        "degraded_dppm": 5338.666667,
+        "post_maintenance_mean": 1198.886201,
+        "post_maintenance_cpk": 2.237932,
+        "post_maintenance_ppk": 1.264496,
+        "post_maintenance_wafer_yield": 1.0,
+        "post_maintenance_lot_yield": 1.0,
+        "post_maintenance_dppm": 3997.333333
+      },
+      {
+        "role": "canonical",
+        "seed": 42,
+        "method": "I-MR",
+        "limit_type": "calibrated",
+        "detected": false,
+        "detection_delay_h": null,
+        "first_alarm_timestamp": null,
+        "lead_time_h": null,
+        "lead_time_censored": false,
+        "alarm_before_breach": false,
+        "lead_time_to_mean_breach_h": null,
+        "pre_fault_false_alarms": 0,
+        "post_fault_alarms": 0,
+        "first_post_maintenance_alarm_h": null,
+        "last_post_maintenance_alarm_h": null,
+        "sibling_any_alarm": false,
+        "sibling_alarm_count": 0,
+        "limit_multiplier": 4.204029,
+        "n_phase_i": 20,
+        "n_phase_ii": 70,
+        "cf_breach_timestamp": "2026-01-08T05:00:00",
+        "cf_breach_h_after_onset": 47.0,
+        "cf_breach_censored": false,
+        "cf_mean_breach_h_after_onset": 58.0,
+        "breach_before_maintenance": false,
+        "baseline_mean": 1198.570066,
+        "baseline_cpk": 2.239125,
+        "baseline_ppk": 1.268718,
+        "baseline_wafer_yield": 1.0,
+        "baseline_lot_yield": 1.0,
+        "baseline_dppm": 3960.0,
+        "degraded_mean": 1202.635676,
+        "degraded_cpk": 2.074322,
+        "degraded_ppk": 1.128857,
+        "degraded_wafer_yield": 1.0,
+        "degraded_lot_yield": 1.0,
+        "degraded_dppm": 5338.666667,
+        "post_maintenance_mean": 1198.886201,
+        "post_maintenance_cpk": 2.237932,
+        "post_maintenance_ppk": 1.264496,
+        "post_maintenance_wafer_yield": 1.0,
+        "post_maintenance_lot_yield": 1.0,
+        "post_maintenance_dppm": 3997.333333
+      },
+      {
+        "role": "canonical",
+        "seed": 42,
+        "method": "EWMA",
+        "limit_type": "classical",
+        "detected": true,
+        "detection_delay_h": 24.0,
+        "first_alarm_timestamp": "2026-01-07T06:00:00",
+        "lead_time_h": 23.0,
+        "lead_time_censored": false,
+        "alarm_before_breach": true,
+        "lead_time_to_mean_breach_h": 34.0,
+        "pre_fault_false_alarms": 0,
+        "post_fault_alarms": 0,
+        "first_post_maintenance_alarm_h": null,
+        "last_post_maintenance_alarm_h": null,
+        "sibling_any_alarm": false,
+        "sibling_alarm_count": 0,
+        "limit_multiplier": null,
+        "n_phase_i": 20,
+        "n_phase_ii": 70,
+        "cf_breach_timestamp": "2026-01-08T05:00:00",
+        "cf_breach_h_after_onset": 47.0,
+        "cf_breach_censored": false,
+        "cf_mean_breach_h_after_onset": 58.0,
+        "breach_before_maintenance": false,
+        "baseline_mean": 1198.570066,
+        "baseline_cpk": 2.239125,
+        "baseline_ppk": 1.268718,
+        "baseline_wafer_yield": 1.0,
+        "baseline_lot_yield": 1.0,
+        "baseline_dppm": 3960.0,
+        "degraded_mean": 1202.635676,
+        "degraded_cpk": 2.074322,
+        "degraded_ppk": 1.128857,
+        "degraded_wafer_yield": 1.0,
+        "degraded_lot_yield": 1.0,
+        "degraded_dppm": 5338.666667,
+        "post_maintenance_mean": 1198.886201,
+        "post_maintenance_cpk": 2.237932,
+        "post_maintenance_ppk": 1.264496,
+        "post_maintenance_wafer_yield": 1.0,
+        "post_maintenance_lot_yield": 1.0,
+        "post_maintenance_dppm": 3997.333333
+      },
+      {
+        "role": "canonical",
+        "seed": 42,
+        "method": "EWMA",
+        "limit_type": "calibrated",
+        "detected": false,
+        "detection_delay_h": null,
+        "first_alarm_timestamp": null,
+        "lead_time_h": null,
+        "lead_time_censored": false,
+        "alarm_before_breach": false,
+        "lead_time_to_mean_breach_h": null,
+        "pre_fault_false_alarms": 0,
+        "post_fault_alarms": 0,
+        "first_post_maintenance_alarm_h": null,
+        "last_post_maintenance_alarm_h": null,
+        "sibling_any_alarm": false,
+        "sibling_alarm_count": 0,
+        "limit_multiplier": 4.427158,
+        "n_phase_i": 20,
+        "n_phase_ii": 70,
+        "cf_breach_timestamp": "2026-01-08T05:00:00",
+        "cf_breach_h_after_onset": 47.0,
+        "cf_breach_censored": false,
+        "cf_mean_breach_h_after_onset": 58.0,
+        "breach_before_maintenance": false,
+        "baseline_mean": 1198.570066,
+        "baseline_cpk": 2.239125,
+        "baseline_ppk": 1.268718,
+        "baseline_wafer_yield": 1.0,
+        "baseline_lot_yield": 1.0,
+        "baseline_dppm": 3960.0,
+        "degraded_mean": 1202.635676,
+        "degraded_cpk": 2.074322,
+        "degraded_ppk": 1.128857,
+        "degraded_wafer_yield": 1.0,
+        "degraded_lot_yield": 1.0,
+        "degraded_dppm": 5338.666667,
+        "post_maintenance_mean": 1198.886201,
+        "post_maintenance_cpk": 2.237932,
+        "post_maintenance_ppk": 1.264496,
+        "post_maintenance_wafer_yield": 1.0,
+        "post_maintenance_lot_yield": 1.0,
+        "post_maintenance_dppm": 3997.333333
+      },
+      {
+        "role": "canonical",
+        "seed": 42,
+        "method": "CUSUM",
+        "limit_type": "classical",
+        "detected": true,
+        "detection_delay_h": 21.0,
+        "first_alarm_timestamp": "2026-01-07T03:00:00",
+        "lead_time_h": 26.0,
+        "lead_time_censored": false,
+        "alarm_before_breach": true,
+        "lead_time_to_mean_breach_h": 37.0,
+        "pre_fault_false_alarms": 0,
+        "post_fault_alarms": 16,
+        "first_post_maintenance_alarm_h": 0.0,
+        "last_post_maintenance_alarm_h": 17.0,
+        "sibling_any_alarm": false,
+        "sibling_alarm_count": 0,
+        "limit_multiplier": null,
+        "n_phase_i": 20,
+        "n_phase_ii": 70,
+        "cf_breach_timestamp": "2026-01-08T05:00:00",
+        "cf_breach_h_after_onset": 47.0,
+        "cf_breach_censored": false,
+        "cf_mean_breach_h_after_onset": 58.0,
+        "breach_before_maintenance": false,
+        "baseline_mean": 1198.570066,
+        "baseline_cpk": 2.239125,
+        "baseline_ppk": 1.268718,
+        "baseline_wafer_yield": 1.0,
+        "baseline_lot_yield": 1.0,
+        "baseline_dppm": 3960.0,
+        "degraded_mean": 1202.635676,
+        "degraded_cpk": 2.074322,
+        "degraded_ppk": 1.128857,
+        "degraded_wafer_yield": 1.0,
+        "degraded_lot_yield": 1.0,
+        "degraded_dppm": 5338.666667,
+        "post_maintenance_mean": 1198.886201,
+        "post_maintenance_cpk": 2.237932,
+        "post_maintenance_ppk": 1.264496,
+        "post_maintenance_wafer_yield": 1.0,
+        "post_maintenance_lot_yield": 1.0,
+        "post_maintenance_dppm": 3997.333333
+      },
+      {
+        "role": "canonical",
+        "seed": 42,
+        "method": "CUSUM",
+        "limit_type": "calibrated",
+        "detected": false,
+        "detection_delay_h": null,
+        "first_alarm_timestamp": null,
+        "lead_time_h": null,
+        "lead_time_censored": false,
+        "alarm_before_breach": false,
+        "lead_time_to_mean_breach_h": null,
+        "pre_fault_false_alarms": 0,
+        "post_fault_alarms": 0,
+        "first_post_maintenance_alarm_h": null,
+        "last_post_maintenance_alarm_h": null,
+        "sibling_any_alarm": false,
+        "sibling_alarm_count": 0,
+        "limit_multiplier": 12.725426,
+        "n_phase_i": 20,
+        "n_phase_ii": 70,
+        "cf_breach_timestamp": "2026-01-08T05:00:00",
+        "cf_breach_h_after_onset": 47.0,
+        "cf_breach_censored": false,
+        "cf_mean_breach_h_after_onset": 58.0,
+        "breach_before_maintenance": false,
+        "baseline_mean": 1198.570066,
+        "baseline_cpk": 2.239125,
+        "baseline_ppk": 1.268718,
+        "baseline_wafer_yield": 1.0,
+        "baseline_lot_yield": 1.0,
+        "baseline_dppm": 3960.0,
+        "degraded_mean": 1202.635676,
+        "degraded_cpk": 2.074322,
+        "degraded_ppk": 1.128857,
+        "degraded_wafer_yield": 1.0,
+        "degraded_lot_yield": 1.0,
+        "degraded_dppm": 5338.666667,
+        "post_maintenance_mean": 1198.886201,
+        "post_maintenance_cpk": 2.237932,
+        "post_maintenance_ppk": 1.264496,
+        "post_maintenance_wafer_yield": 1.0,
+        "post_maintenance_lot_yield": 1.0,
+        "post_maintenance_dppm": 3997.333333
+      }
+    ]
+  },
+  "manifest": {
+    "run_id": "degradation-maintenance-recovery-20261121T172443Z-summary-feca0ec2",
+    "case_name": "degradation-maintenance-recovery",
+    "timestamp_utc": "2026-11-21T17:24:43+00:00",
+    "git_sha": "679ab315b00e2a7fc077b6526bc01ad83a19b8b5",
+    "app_version": "0.0.0",
+    "dependency_lock_hash": "sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a",
+    "config_hash": "sha256:41abaf30264be8fc077a7f542c4e66397ad82b9f5ffa480d1d3663c37aea7aa5",
+    "random_seed": null,
+    "seeds": {
+      "canonical": 42,
+      "summary": [
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2028,
+        2029
+      ]
+    },
+    "wall_time_s": 14.594,
+    "warnings": [],
+    "kpis": {
+      "counterfactual_breach_h_after_onset_median": 41.0,
+      "counterfactual_breach_h_after_onset_iqr": [
+        31.75,
+        45.0
+      ],
+      "maintenance_h_after_onset": 30.0,
+      "breach_before_maintenance_rate": 0.2,
+      "I-MR/classical": {
+        "detection_rate": 0.566667,
+        "detection_delay_median_h": 19.0,
+        "lead_time_median_h": 23.0,
+        "lead_time_iqr_h": [
+          18.0,
+          25.0
+        ],
+        "alarm_before_breach_rate": 0.566667,
+        "sibling_false_alarm_rate": 0.4,
+        "post_maintenance_alarms_mean": 0.333333
+      },
+      "I-MR/calibrated": {
+        "detection_rate": 0.166667,
+        "detection_delay_median_h": 22.0,
+        "lead_time_median_h": 0.0,
+        "lead_time_iqr_h": [
+          0.0,
+          21.0
+        ],
+        "alarm_before_breach_rate": 0.066667,
+        "sibling_false_alarm_rate": 0.0,
+        "post_maintenance_alarms_mean": 0.033333
+      },
+      "EWMA/classical": {
+        "detection_rate": 0.933333,
+        "detection_delay_median_h": 19.0,
+        "lead_time_median_h": 23.0,
+        "lead_time_iqr_h": [
+          15.0,
+          26.25
+        ],
+        "alarm_before_breach_rate": 0.833333,
+        "sibling_false_alarm_rate": 0.366667,
+        "post_maintenance_alarms_mean": 1.633333
+      },
+      "EWMA/calibrated": {
+        "detection_rate": 0.533333,
+        "detection_delay_median_h": 22.5,
+        "lead_time_median_h": 17.0,
+        "lead_time_iqr_h": [
+          7.5,
+          21.25
+        ],
+        "alarm_before_breach_rate": 0.466667,
+        "sibling_false_alarm_rate": 0.033333,
+        "post_maintenance_alarms_mean": 0.166667
+      },
+      "CUSUM/classical": {
+        "detection_rate": 0.966667,
+        "detection_delay_median_h": 19.0,
+        "lead_time_median_h": 22.0,
+        "lead_time_iqr_h": [
+          15.0,
+          26.0
+        ],
+        "alarm_before_breach_rate": 0.866667,
+        "sibling_false_alarm_rate": 0.366667,
+        "post_maintenance_alarms_mean": 18.9
+      },
+      "CUSUM/calibrated": {
+        "detection_rate": 0.6,
+        "detection_delay_median_h": 23.0,
+        "lead_time_median_h": 17.0,
+        "lead_time_iqr_h": [
+          10.0,
+          19.5
+        ],
+        "alarm_before_breach_rate": 0.566667,
+        "sibling_false_alarm_rate": 0.066667,
+        "post_maintenance_alarms_mean": 9.8
+      },
+      "baseline": {
+        "ppk_median": 1.336774,
+        "cpk_median": 2.203439,
+        "wafer_yield_median": 1.0,
+        "lot_yield_median": 1.0,
+        "dppm_median": 3996.0
+      },
+      "degraded": {
+        "ppk_median": 1.003987,
+        "cpk_median": 1.903,
+        "wafer_yield_median": 0.998667,
+        "lot_yield_median": 1.0,
+        "dppm_median": 5474.666667
+      },
+      "post_maintenance": {
+        "ppk_median": 1.307541,
+        "cpk_median": 2.224348,
+        "wafer_yield_median": 1.0,
+        "lot_yield_median": 1.0,
+        "dppm_median": 3981.333333
+      }
+    },
+    "seeds_summary": {
+      "n_seeds": 30,
+      "seed_list_hash": "sha256:fd3bb6a908d74441fb8763e25a08ed448d1fdc50e61b4db7fea8014bd2fa3ef2"
+    }
+  },
+  "canonical_manifest": {
+    "run_id": "degradation-maintenance-recovery-20261121T172443Z-canonical-4657b176",
+    "case_name": "degradation-maintenance-recovery",
+    "timestamp_utc": "2026-11-21T17:24:43+00:00",
+    "git_sha": "679ab315b00e2a7fc077b6526bc01ad83a19b8b5",
+    "app_version": "0.0.0",
+    "dependency_lock_hash": "sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a",
+    "config_hash": "sha256:41abaf30264be8fc077a7f542c4e66397ad82b9f5ffa480d1d3663c37aea7aa5",
+    "random_seed": 42,
+    "seeds": {
+      "canonical": 42,
+      "summary": []
+    },
+    "wall_time_s": 14.594,
+    "warnings": [
+      "single canonical seed: a demo artifact, not a citable result"
+    ],
+    "kpis": {
+      "post_fault_alarms": 0,
+      "cf_breach_timestamp": "2026-01-08T05:00:00",
+      "cf_breach_h_after_onset": 47.0,
+      "cf_breach_censored": false,
+      "cf_mean_breach_h_after_onset": 58.0,
+      "breach_before_maintenance": false,
+      "baseline_mean": 1198.570066,
+      "baseline_cpk": 2.239125,
+      "baseline_ppk": 1.268718,
+      "baseline_wafer_yield": 1.0,
+      "baseline_lot_yield": 1.0,
+      "baseline_dppm": 3960.0,
+      "degraded_mean": 1202.635676,
+      "degraded_cpk": 2.074322,
+      "degraded_ppk": 1.128857,
+      "degraded_wafer_yield": 1.0,
+      "degraded_lot_yield": 1.0,
+      "degraded_dppm": 5338.666667,
+      "post_maintenance_mean": 1198.886201,
+      "post_maintenance_cpk": 2.237932,
+      "post_maintenance_ppk": 1.264496,
+      "post_maintenance_wafer_yield": 1.0,
+      "post_maintenance_lot_yield": 1.0,
+      "post_maintenance_dppm": 3997.333333,
+      "I-MR/classical": {
+        "detected": false,
+        "detection_delay_h": null,
+        "lead_time_h": null,
+        "alarm_before_breach": false,
+        "post_fault_alarms": 0,
+        "sibling_alarm_count": 0
+      },
+      "I-MR/calibrated": {
+        "detected": false,
+        "detection_delay_h": null,
+        "lead_time_h": null,
+        "alarm_before_breach": false,
+        "post_fault_alarms": 0,
+        "sibling_alarm_count": 0
+      },
+      "EWMA/classical": {
+        "detected": true,
+        "detection_delay_h": 24.0,
+        "lead_time_h": 23.0,
+        "alarm_before_breach": true,
+        "post_fault_alarms": 0,
+        "sibling_alarm_count": 0
+      },
+      "EWMA/calibrated": {
+        "detected": false,
+        "detection_delay_h": null,
+        "lead_time_h": null,
+        "alarm_before_breach": false,
+        "post_fault_alarms": 0,
+        "sibling_alarm_count": 0
+      },
+      "CUSUM/classical": {
+        "detected": true,
+        "detection_delay_h": 21.0,
+        "lead_time_h": 26.0,
+        "alarm_before_breach": true,
+        "post_fault_alarms": 16,
+        "sibling_alarm_count": 0
+      },
+      "CUSUM/calibrated": {
+        "detected": false,
+        "detection_delay_h": null,
+        "lead_time_h": null,
+        "alarm_before_breach": false,
+        "post_fault_alarms": 0,
+        "sibling_alarm_count": 0
+      }
+    }
+  }
+}

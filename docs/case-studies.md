@@ -71,7 +71,13 @@ before/after comparison actually show recovery (not just "alarm fired").
   for each case — these are tuning choices made once the simulator exists
   and can be inspected, not decided blind now.
   Case 1 resolved in `configs/cases/case1_chamber_drift.toml` (0.5 nm/h from hour 30,
-  reasons in the file's comments); cases 2 and 3 still open.
+  reasons in the file's comments). Case 2 resolved in
+  `configs/cases/case2_chamber_comparison.toml` (CH-B `process_sigma_multiplier` 1.6,
+  spec 1200 +/- 25 nm per site, capability computed on site readings). Case 3 resolved in
+  `configs/cases/case3_degradation_recovery.toml` (0.3 nm per lot from lot 30, maintenance
+  at lot 60, lot-pass threshold 0.9; alarm lead time measured against a same-seed
+  no-maintenance counterfactual). All magnitudes were chosen on seeds 1000-1029, disjoint
+  from the citable summary seeds 2000-2029.
 - ~~Whether case 2's variance difference is expressed as two different
   `variance_inflation`-style baseline parameters or as a distinct config field
   outside the fault-event vocabulary~~ — resolved by
