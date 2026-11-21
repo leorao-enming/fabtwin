@@ -442,3 +442,27 @@ re-seeded:
 
 - The mandatory `scripts/validate.py` gate (`pytest tests/validation`) now covers PCA
   monitoring and detection scoring; its docstring says so.
+
+## [LAM9600 pipeline ready (no real data run)] - 2026-11-22
+
+### Added
+
+- `src/fabtwin/external/lam9600.py`: per-experiment audit of the LAM 9600 metal-etch benchmark
+  (129 wafers, experiments 29/31/33). Wafer summary features (per-sensor mean over the time
+  series), Phase I = first k normal wafers of the same experiment (k from
+  `configs/external/lam9600.toml`), Phase II = remaining normals + faults, Phase I never scored.
+  I-MR / EWMA / CUSUM per sensor (wafer flagged if any sensor alarms; calibrated limits use a
+  Bonferroni split of the ADR 0003 target over sensors) and PCA-T2 / PCA-SPE (cumulative
+  variance rule), classical and calibrated limits side by side, detection and false-alarm rate
+  reported separately for each experiment, plus a cross-experiment drift summary.
+- `scripts/lam9600_convert.py` (.mat -> one tidy CSV per experiment, defensive layout
+  introspection with explicit-path overrides, error lists the variables found) and
+  `scripts/lam9600_compare.py` (writes evidence/lam9600-comparison.json and .md; without data
+  prints where to get it and exits 2).
+- `configs/external/lam9600.toml`, `tests/unit/test_lam9600.py` (synthetic 3-experiment fixture
+  and synthetic .mat converter tests).
+
+### Not verified
+
+- The real .mat variable names are unknown; the layout is an assumption. No real data was
+  downloaded or evaluated; no LAM 9600 result is claimed.
