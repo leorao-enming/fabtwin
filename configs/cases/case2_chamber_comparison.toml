@@ -1,0 +1,95 @@
+# Case 2 - Tool/chamber comparison (design locked in docs/case-studies.md).
+#
+# Frozen input for `make cases` (scripts/reproduce_cases.py -> fabtwin.cases.run_case).
+# Every number in cases/tool-chamber-comparison/ is rebuilt from this file; change it only on
+# purpose, because its sha256 (config_hash) is recorded in every manifest.
+#
+# Timestamps are naive TOML local datetimes and are read as UTC, like the rest of FabTwin.
+
+[case]
+name = "tool-chamber-comparison"
+kind = "chamber_comparison"
+title = "Case 2 - Tool/chamber comparison"
+question = """Two chambers of one tool run the same recipe with nearly the same mean: does \
+a mean comparison ("both fine") agree with what capability and yield say?"""
+
+# Seed policy (docs/case-studies.md, Overview 4.4), same convention as Case 1: canonical
+# seed 42 is the demo run (figures) and is NOT one of the 30 summary seeds; the summary seeds
+# 2000-2029 are disjoint from the seeds 1000-1029 that were used to choose the magnitudes
+# below, so the citable statistics are not computed on the runs looked at while tuning.
+[seeds]
+canonical = 42
+summary_start = 2000
+summary_count = 30
+
+[simulation]
+start_time = 2026-01-05T00:00:00
+
+[simulation.recipe]
+recipe_id = "OX-ETCH-01"
+rf_power_w = 600.0
+pressure_mtorr = 20.0
+gas_flow_sccm = 100.0
+etch_time_s = 60.0
+
+# One tool, two chambers, no fault events (steady state). The variance difference is the
+# chamber baseline field process_sigma_multiplier (ADR 0004), not a fault:
+# - CH-A (reference) 1.0: lot 5 nm / wafer 3 nm / site noise 2 nm -> site-level sigma
+#   sqrt(25 + 9 + 4) = 6.2 nm.
+# - CH-B (comparison) 1.6: lot and wafer sigma scaled, site noise unchanged.
+#   Why 1.6 (chosen once, after a 30-seed inspection of a draft of this config on seeds
+#   1000-1029 at 1.4 / 1.6 / 1.8, lot-pass thresholds 0.9 / 1.0): at 1.6 CH-B's site-level
+#   sigma is ~9.5 nm, which puts its Ppk clearly below 1.0 while CH-A sits near the usual
+#   1.33 target - a difference a process engineer would act on. 1.4 gave a smaller,
+#   still-visible gap; 1.8 a gap so large no one would call the chambers "both fine".
+# Chamber offsets: depth_offset_sigma_nm = 1.0 nm (instead of the 15 nm default) models two
+# chambers that passed tool matching, so their means differ by a nm or two only - the
+# "similar means" premise of the case. With the 15 nm default the mean difference alone
+# would dominate (and differ from seed to seed), which is a different question.
+[[simulation.tool_chambers]]
+tool_id = "ETCH-01"
+chamber_id = "CH-A"
+depth_offset_sigma_nm = 1.0
+cd_bias_offset_sigma_nm = 0.3
+process_sigma_multiplier = 1.0
+
+[[simulation.tool_chambers]]
+tool_id = "ETCH-01"
+chamber_id = "CH-B"
+depth_offset_sigma_nm = 1.0
+cd_bias_offset_sigma_nm = 0.3
+process_sigma_multiplier = 1.6
+
+# 50 lots per chamber, one lot per hour: 1250 wafers and 6250 site readings per chamber.
+[simulation.hierarchy]
+lot_size_wafers = 25
+sites_per_wafer = 5
+n_lots = 50
+lot_interval_minutes = 60.0
+
+[simulation.random_effects]
+lot_sigma_nm = 5.0
+wafer_sigma_nm = 3.0
+site_noise_sigma_nm = 2.0
+cd_bias_lot_sigma_nm = 1.0
+cd_bias_wafer_sigma_nm = 0.5
+cd_bias_noise_sigma_nm = 0.5
+defect_count_base_rate = 2.0
+
+[analysis]
+metric = "etch_depth"
+tool_id = "ETCH-01"
+reference_chamber_id = "CH-A"
+comparison_chamber_id = "CH-B"
+# Per-site spec limits on etch_depth: target 1200 nm (the recipe's fixed effect) +/- 25 nm.
+# Capability is computed on site readings, the level these limits apply to (see
+# fabtwin.cases.site_capability and the README): a wafer passes when all 5 sites are in spec.
+lot_pass_threshold = 1.0
+# "Matched means": |mean(CH-B) - mean(CH-A)| <= 3 nm (0.25 % of target, half a site sigma),
+# a typical chamber-matching criterion. Welch's t test on the lot means is reported too.
+mean_match_tolerance = 3.0
+welch_alpha = 0.05
+
+[analysis.spec]
+lsl = 1175.0
+usl = 1225.0

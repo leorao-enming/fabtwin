@@ -1,0 +1,152 @@
+# Case 3 - Degradation -> maintenance -> recovery (design locked in docs/case-studies.md).
+#
+# Frozen input for `make cases` (scripts/reproduce_cases.py -> fabtwin.cases.run_case).
+# Every number in cases/degradation-maintenance-recovery/ is rebuilt from this file; change
+# it only on purpose, because its sha256 (config_hash) is recorded in every manifest.
+#
+# Timestamps are naive TOML local datetimes and are read as UTC, like the rest of FabTwin.
+
+[case]
+name = "degradation-maintenance-recovery"
+kind = "degradation_recovery"
+title = "Case 3 - Degradation, maintenance, recovery"
+question = """Does the monitoring system give enough lead time to act before a slow \
+degradation becomes a yield problem, and does the before/after comparison actually show \
+recovery (not just "alarm fired")?"""
+
+# Seed policy (docs/case-studies.md, Overview 4.4), same convention as Cases 1 and 2:
+# canonical seed 42 is the demo run (figures) and is NOT one of the 30 summary seeds; the
+# summary seeds 2000-2029 are disjoint from the seeds 1000-1029 used to choose the
+# magnitudes below, so the citable statistics are not computed on the tuning runs.
+[seeds]
+canonical = 42
+summary_start = 2000
+summary_count = 30
+
+[simulation]
+start_time = 2026-01-05T00:00:00
+
+[simulation.recipe]
+recipe_id = "OX-ETCH-01"
+rf_power_w = 600.0
+pressure_mtorr = 20.0
+gas_flow_sccm = 100.0
+etch_time_s = 60.0
+
+# One tool, two chambers. CH-A degrades and is maintained; CH-B is the fault-free sibling
+# (false-alarm control). Chamber offsets are 1.0 nm (matched, qualified chambers), as in
+# Case 2: with the 15 nm default, where a chamber starts relative to the spec limits would
+# be random and would dominate the time to breach, which is not what this case asks.
+[[simulation.tool_chambers]]
+tool_id = "ETCH-01"
+chamber_id = "CH-A"
+depth_offset_sigma_nm = 1.0
+cd_bias_offset_sigma_nm = 0.3
+
+[[simulation.tool_chambers]]
+tool_id = "ETCH-01"
+chamber_id = "CH-B"
+depth_offset_sigma_nm = 1.0
+cd_bias_offset_sigma_nm = 0.3
+
+# 90 lots per chamber, one lot per hour. Lots 0-19 Phase I; onset at lot 30 (hour 30);
+# maintenance at lot 60 (hour 60); lots 60-89 are the post-maintenance window.
+[simulation.hierarchy]
+lot_size_wafers = 25
+sites_per_wafer = 5
+n_lots = 90
+lot_interval_minutes = 60.0
+
+[simulation.random_effects]
+lot_sigma_nm = 5.0
+wafer_sigma_nm = 3.0
+site_noise_sigma_nm = 2.0
+cd_bias_lot_sigma_nm = 1.0
+cd_bias_wafer_sigma_nm = 0.5
+cd_bias_noise_sigma_nm = 0.5
+defect_count_base_rate = 2.0
+
+# The fault: monotonic_equipment_degradation on CH-A etch_depth, +0.3 nm per lot
+# processed (ADR 0002: per lot, the first affected lot has zero offset), ongoing
+# (duration_s unset) until the recovery_action (preventive maintenance: wet clean + parts
+# swap), which removes it entirely.
+# Why these values (chosen once, after a 30-seed inspection of a draft of this config on
+# seeds 1000-1029 at 0.2 / 0.3 / 0.5 nm per lot and lot-pass thresholds 1.0 / 0.9):
+# - 0.3 nm/lot is 0.06 lot-mean sigma per lot; by maintenance (30 degraded lots) CH-A has
+#   moved 8.7 nm, about a third of the 25 nm half-width of the spec.
+# - At 0.5 nm/lot the counterfactual breach came before maintenance in every tuning seed
+#   (no lead time to speak of); at 0.2 nm/lot most methods missed most runs before
+#   maintenance. 0.3 nm/lot puts the median counterfactual breach a few hours after the
+#   scheduled maintenance, so both outcomes (maintenance in time / too late) occur.
+# - Maintenance at hour 60 (30 lots after onset) is a fixed preventive-maintenance slot,
+#   not triggered by an alarm: the case measures whether the alarms would have given
+#   enough warning, it does not simulate an operator reacting to them.
+[[simulation.faults]]
+event_id = "CASE3-DEGR-A-DEPTH"
+fault_type = "monotonic_equipment_degradation"
+onset = 2026-01-06T06:00:00
+tool_id = "ETCH-01"
+chamber_id = "CH-A"
+metric = "etch_depth"
+magnitude = 0.3
+
+[simulation.faults.recovery_action]
+timestamp = 2026-01-07T12:00:00
+action_type = "preventive_maintenance"
+description = "wet clean and consumable parts swap on CH-A"
+
+# The same wear raises the particle load: +0.05 defects/wafer per lot processed on the
+# Poisson mean (base 2.0), same onset and same maintenance. Only this event moves DPPM;
+# without it DPPM before/after would compare two copies of the baseline.
+[[simulation.faults]]
+event_id = "CASE3-DEGR-A-DEFECT"
+fault_type = "monotonic_equipment_degradation"
+onset = 2026-01-06T06:00:00
+tool_id = "ETCH-01"
+chamber_id = "CH-A"
+metric = "defect_count"
+magnitude = 0.05
+
+[simulation.faults.recovery_action]
+timestamp = 2026-01-07T12:00:00
+action_type = "preventive_maintenance"
+description = "wet clean and consumable parts swap on CH-A"
+
+[analysis]
+metric = "etch_depth"
+tool_id = "ETCH-01"
+faulted_chamber_id = "CH-A"
+sibling_chamber_id = "CH-B"
+fault_event_id = "CASE3-DEGR-A-DEPTH"
+phase_i_n_lots = 20
+# ADR 0003: calibrated limits target P(>= 1 false alarm over the 70-lot Phase II) = 5 %.
+false_alarm_target = 0.05
+limit_types = ["classical", "calibrated"]
+# Same per-site spec as Case 2: 1200 +/- 25 nm; capability on site readings.
+# Lot passes if >= 90 % of its wafers pass (at most 2 of 25 failing). Not the 1.0 default
+# used in Case 2: with 1.0 a single out-of-spec site anywhere in a lot fails it, and on the
+# tuning seeds that put the counterfactual "breach" as early as 4 lots after onset (1.2 nm
+# of drift), i.e. a chance failure rather than the degradation becoming a yield problem.
+lot_pass_threshold = 0.9
+# The no-maintenance counterfactual runs 60 lots past the real run (150 lots, i.e. 120
+# degraded lots), long enough that every tuning seed breached inside it.
+counterfactual_extra_lots = 60
+
+[analysis.spec]
+lsl = 1175.0
+usl = 1225.0
+
+[analysis.dppm]
+opportunities_per_wafer = 500
+defect_definition = """any defect reported by post-etch inspection (defect_count); one \
+opportunity per die, 500 die per wafer"""
+
+[analysis.methods.I-MR]
+
+[analysis.methods.EWMA]
+lam = 0.3
+l_factor = 3.0
+
+[analysis.methods.CUSUM]
+k_sigma = 0.5
+h_sigma = 5.0
