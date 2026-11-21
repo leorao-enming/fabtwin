@@ -547,3 +547,17 @@ alarms at least once over its 40-lot Phase II (the event the calibration targets
   carries `dependency_lock_hash: null` and a warning.
 - The sibling false-alarm rate is measured on 30 seeds only; the intervals are wide
   (e.g. 0.03 has a 95 % interval of 0.006-0.17).
+
+## [Report builder] - 2026-11-22
+
+### Added
+
+- `scripts/build_report.py`: builds `docs/report/report.md` (+ `report.html` via a
+  stdlib-only converter) from `evidence/validation-summary.json` and `cases/*/summary.json`
+  only. Generic over case kinds (known renderer for `detection_comparison`, numeric-field KPI
+  table fallback otherwise); every number cites its file and JSON path; single-seed numbers
+  are labelled DEMO; external-validation chapter says "not run yet - data not obtained" when
+  SECOM/LAM9600 evidence is absent; deterministic; non-zero exit when no evidence exists.
+- `scripts/export_figures.py`: lists case figures (referenced in place by the report, no
+  duplicate binaries); `--copy DIR` copies them.
+- `tests/unit/test_report.py`, and the generated `docs/report/report.md`/`report.html`.
