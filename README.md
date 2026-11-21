@@ -4,6 +4,10 @@ Hierarchical synthetic plasma-etch process simulator with SPC / process-capabili
 
 **Status: Gates T1-T2 complete, T3 in progress.** The simulator, all six SPC/capability chart types, and the core fault-detection-scoring API exist and are tested (see the status table below). No dashboard, case studies, or external validation (SECOM/LAM9600) exist yet. Nothing in this repo should be treated as a working result until a `v1.0.0` tag exists — in particular, no case study has been run yet, so no number here supports a resume claim.
 
+## Dashboard
+
+`streamlit run app/main.py` (frozen case results + an interactive canonical-seed run). All data it shows is **synthetic**: simulator output, not a real fab; the page carries a permanent banner saying so. Run `make cases` first to populate the frozen-results view.
+
 ## What this project demonstrates
 
 - Hierarchical process simulation with explicit fixed/random-effect decomposition (recipe, tool/chamber, lot/wafer, drift, noise)

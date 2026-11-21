@@ -547,3 +547,20 @@ alarms at least once over its 40-lot Phase II (the event the calibration targets
   carries `dependency_lock_hash: null` and a warning.
 - The sibling false-alarm rate is measured on 30 seeds only; the intervals are wide
   (e.g. 0.03 has a 95 % interval of 0.006-0.17).
+
+## [Dashboard] - 2026-11-22
+
+### Added
+
+- `app/main.py`: Streamlit dashboard with a persistent "synthetic data, not a real fab" banner, a
+  "Frozen case results" view (reads `cases/<case>/summary.json` and figures; clear message when
+  `make cases` has not been run) and an "Interactive run" view (case config choice, canonical seed,
+  Phase I length, classical/calibrated limits with target; lot-mean series per chamber with alarms,
+  KPI table, alarm table, warnings and provenance: git SHA, config hash, seed). Invalid inputs and
+  `ValueError`s from the service layer are shown as `st.error`, not tracebacks.
+- `src/fabtwin/app_service.py`: thin helpers (list case configs, validated config overrides,
+  canonical-only run, alarm table, frozen-result loading); no SPC math. `FABTWIN_CASES_DIR`
+  overrides the frozen-output directory.
+- `tests/unit/test_app.py` (streamlit AppTest): app loads, default run completes (< 90 s; measured
+  well under 2 s), invalid Phase I length shows an error, missing cases directory message.
+- README: dashboard section stating the synthetic nature of all data.
