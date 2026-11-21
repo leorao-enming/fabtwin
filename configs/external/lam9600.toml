@@ -1,0 +1,36 @@
+# LAM 9600 metal etch benchmark (Wise et al.; Eigenvector Research). Frozen evaluation rules.
+# The real data are NOT in this repository; see scripts/lam9600_compare.py for how to obtain them.
+
+[features]
+# "mean": one value per wafer per sensor = mean over the wafer's time series.
+# "mean_std": mean and standard deviation of each sensor (2 columns per sensor).
+summary = "mean"
+
+[split]
+# Phase I = the FIRST k normal wafers (file/run order) of the SAME experiment.
+# Phase II = the remaining normal wafers + all faulty wafers of that experiment.
+# Phase I wafers are never scored. Rule: k = clamp(round(fraction * n_normals), min, max).
+phase_i_fraction = 0.5
+phase_i_min = 10
+phase_i_max = 30
+
+[pca]
+# Component selection rule: smallest k whose cumulative variance (autoscaled) >= threshold,
+# capped at p-1 so a residual subspace remains.
+variance_threshold = 0.90
+alpha = 0.01
+
+[univariate]
+ewma_lambda = 0.3
+ewma_l = 3.0
+cusum_k_sigma = 0.5
+cusum_h_sigma = 5.0
+imr_k = 3.0
+
+[calibration]
+# ADR 0003: P(at least one false alarm over the Phase II horizon) target.
+# Univariate: Bonferroni over sensors (target / p per sensor) before the per-sensor calibration.
+false_alarm_target = 0.05
+n_sim_univariate = 20000
+n_sim_pca = 2000
+seed = 20261122
