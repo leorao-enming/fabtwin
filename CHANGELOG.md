@@ -490,3 +490,60 @@ on a synthetic fixture. The project owner must fetch SECOM from the UCI reposito
 
 - The real .mat variable names are unknown; the layout is an assumption. No real data was
   downloaded or evaluated; no LAM 9600 result is claimed.
+
+## [Case 1: chamber drift + case service layer] - 2026-11-22
+
+### Added
+
+- `src/fabtwin/cases.py`: case service layer. `run_case(name_or_path) -> CaseResult` loads a
+  frozen TOML config from `configs/cases/` (stdlib `tomllib`, validated with pydantic),
+  hashes it (sha256 of the canonical JSON of the validated config), runs the canonical seed
+  and the summary seeds, scores every run and builds manifests conforming to
+  `evidence/case-manifest.schema.json` (run_id, UTC timestamp, git SHA, app version,
+  dependency lock hash, config hash, seeds, warnings, wall time, KPIs). Case kinds plug in
+  through `CASE_KINDS`; only `detection_comparison` (case 1) exists so far.
+- `configs/cases/case1_chamber_drift.toml`: one tool, two chambers, 60 lots (1 per hour),
+  Phase I = 20 lots; +0.5 nm/h `linear_drift` on CH-A etch_depth from hour 30 (lot-mean
+  sigma ~5 nm, so 0.1 sigma/h); I-MR, EWMA (lambda 0.3), CUSUM (k 0.5) with classical and
+  calibrated (ADR 0003, 5 % family-wise target) limits side by side. Canonical seed 42;
+  summary seeds 2000-2029, disjoint from the seeds 1000-1029 used to choose the drift rate.
+- `scripts/reproduce_cases.py` (`make cases`): writes `cases/<case>/summary.json`,
+  `manifest.json`, `results.csv` (seed x method x limit type), `figures/canonical_run.png`,
+  `figures/delay_distribution.png` and a README generated from the numbers. Deterministic:
+  a second run changes only run_id, timestamp_utc and wall_time_s. Case 1 rebuilds in about
+  6 s. Outputs are small and committed; `cases/*/results/` stays ignored.
+- `evidence/case-manifest.schema.json`: `dependency_lock_hash` may be null (no
+  `requirements.lock` yet; a warning is recorded); optional `seeds` block (canonical seed
+  and the summary seed list actually used). The P0 fixture still validates.
+- `tests/unit/test_cases.py`: config loading/validation, hash stability, schema-valid
+  manifests and KPI keys from a 2-seed run, determinism.
+
+### Measured (case 1, 30 seeds; copied from cases/chamber-drift/summary.json)
+
+Detection of the drift on CH-A; sibling = share of runs in which the healthy CH-B chart
+alarms at least once over its 40-lot Phase II (the event the calibration targets).
+
+| method / limits | detected | median delay (IQR) | sibling false-alarm rate |
+|---|---|---|---|
+| I-MR classical | 26/30 | 18.5 h (12.5-21.75) | 0.20 |
+| I-MR calibrated | 15/30 | 24.0 h (21.0-26.5) | 0.00 |
+| EWMA classical | 30/30 | 15.0 h (8.25-17.75) | 0.17 |
+| EWMA calibrated | 30/30 | 18.5 h (16.0-20.0) | 0.03 |
+| CUSUM classical | 30/30 | 14.0 h (11.0-17.0) | 0.20 |
+| CUSUM calibrated | 30/30 | 19.0 h (16.0-21.0) | 0.07 |
+
+- Unfavourable for I-MR, reported as is: with calibrated limits it misses half the runs of
+  a 0.1 sigma/h drift; EWMA and CUSUM keep 100 % detection at the cost of ~4-5 h median delay.
+- Calibrated sibling false-alarm rates (0.00 / 0.03 / 0.07) are consistent with the 5 %
+  target (every 95 % Wilson interval contains 0.05); classical rates are 0.17-0.20.
+- Some detections come within 2 h of onset, when the drift is still <= 1 nm (I-MR classical
+  2, I-MR calibrated 2, EWMA classical 1, CUSUM classical 1; seeds 2001 and 2016): probably
+  chance alarms that the detection window credits. Counted as detected, and reported
+  separately (`detections_within_chance_window`).
+
+### Not done
+
+- Cases 2 and 3 (separate tasks). `requirements.lock` does not exist, so every manifest
+  carries `dependency_lock_hash: null` and a warning.
+- The sibling false-alarm rate is measured on 30 seeds only; the intervals are wide
+  (e.g. 0.03 has a 95 % interval of 0.006-0.17).
