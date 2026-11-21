@@ -70,6 +70,8 @@ before/after comparison actually show recovery (not just "alarm fired").
 - Exact drift rate / variance-inflation factor / degradation rate magnitudes
   for each case — these are tuning choices made once the simulator exists
   and can be inspected, not decided blind now.
+  Case 1 resolved in `configs/cases/case1_chamber_drift.toml` (0.5 nm/h from hour 30,
+  reasons in the file's comments); cases 2 and 3 still open.
 - ~~Whether case 2's variance difference is expressed as two different
   `variance_inflation`-style baseline parameters or as a distinct config field
   outside the fault-event vocabulary~~ — resolved by
