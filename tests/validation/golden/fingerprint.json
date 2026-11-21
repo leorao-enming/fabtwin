@@ -1,0 +1,388 @@
+{
+  "charts": {
+    "cusum/A": {
+      "alarm_indices": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "detection": {
+        "detection_delay_s": 3600.0,
+        "event_detected": true,
+        "first_alarm_timestamp": "2026-01-01T11:00:00",
+        "missed_event": false,
+        "post_fault_alarms": 0,
+        "pre_fault_false_alarms": 0
+      },
+      "first_alarm_index": 1,
+      "limits": {
+        "center_line": 46.52819421744191,
+        "lcl": -3.479351837876389,
+        "method": "CUSUM",
+        "params": {
+          "h": 3.479351837876389,
+          "k": 0.3479351837876389,
+          "target": 46.52819421744191
+        },
+        "ucl": 3.479351837876389
+      },
+      "n_alarms": 19,
+      "n_points": 20
+    },
+    "cusum/B": {
+      "alarm_indices": [],
+      "detection": {
+        "detection_delay_s": null,
+        "event_detected": false,
+        "first_alarm_timestamp": null,
+        "missed_event": true,
+        "post_fault_alarms": 0,
+        "pre_fault_false_alarms": 0
+      },
+      "first_alarm_index": null,
+      "limits": {
+        "center_line": 84.2316121105776,
+        "lcl": -2.8813559725375355,
+        "method": "CUSUM",
+        "params": {
+          "h": 2.8813559725375355,
+          "k": 0.28813559725375354,
+          "target": 84.2316121105776
+        },
+        "ucl": 2.8813559725375355
+      },
+      "n_alarms": 0,
+      "n_points": 20
+    },
+    "ewma/A": {
+      "alarm_indices": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "detection": {
+        "detection_delay_s": 3600.0,
+        "event_detected": true,
+        "first_alarm_timestamp": "2026-01-01T11:00:00",
+        "missed_event": false,
+        "post_fault_alarms": 0,
+        "pre_fault_false_alarms": 0
+      },
+      "first_alarm_index": 1,
+      "limits": {
+        "center_line": 46.52819421744191,
+        "lcl": 45.65122214233909,
+        "method": "EWMA",
+        "params": {
+          "L": 3.0,
+          "lambda": 0.3,
+          "sigma": 0.6958703675752778,
+          "target": 46.52819421744191
+        },
+        "ucl": 47.40516629254473
+      },
+      "n_alarms": 19,
+      "n_points": 20
+    },
+    "ewma/B": {
+      "alarm_indices": [],
+      "detection": {
+        "detection_delay_s": null,
+        "event_detected": false,
+        "first_alarm_timestamp": null,
+        "missed_event": true,
+        "post_fault_alarms": 0,
+        "pre_fault_false_alarms": 0
+      },
+      "first_alarm_index": null,
+      "limits": {
+        "center_line": 84.2316121105776,
+        "lcl": 83.50536514157649,
+        "method": "EWMA",
+        "params": {
+          "L": 3.0,
+          "lambda": 0.3,
+          "sigma": 0.5762711945075071,
+          "target": 84.2316121105776
+        },
+        "ucl": 84.95785907957871
+      },
+      "n_alarms": 0,
+      "n_points": 20
+    },
+    "imr/A": {
+      "alarm_indices": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "detection": {
+        "detection_delay_s": 3600.0,
+        "event_detected": true,
+        "first_alarm_timestamp": "2026-01-01T11:00:00",
+        "missed_event": false,
+        "post_fault_alarms": 0,
+        "pre_fault_false_alarms": 0
+      },
+      "first_alarm_index": 1,
+      "limits": {
+        "center_line": 46.52819421744191,
+        "lcl": 44.44058311471608,
+        "method": "I-MR",
+        "params": {
+          "d2": 1.128,
+          "k": 3.0,
+          "mr_bar": 0.7849417746249132,
+          "sigma_hat": 0.6958703675752778
+        },
+        "ucl": 48.61580532016774
+      },
+      "n_alarms": 19,
+      "n_points": 20
+    },
+    "imr/B": {
+      "alarm_indices": [],
+      "detection": {
+        "detection_delay_s": null,
+        "event_detected": false,
+        "first_alarm_timestamp": null,
+        "missed_event": true,
+        "post_fault_alarms": 0,
+        "pre_fault_false_alarms": 0
+      },
+      "first_alarm_index": null,
+      "limits": {
+        "center_line": 84.2316121105776,
+        "lcl": 82.50279852705508,
+        "method": "I-MR",
+        "params": {
+          "d2": 1.128,
+          "k": 3.0,
+          "mr_bar": 0.650033907404468,
+          "sigma_hat": 0.5762711945075071
+        },
+        "ucl": 85.96042569410012
+      },
+      "n_alarms": 0,
+      "n_points": 20
+    }
+  },
+  "dppm": {
+    "A": {
+      "dppm": 1896.6666666666667,
+      "n_wafers": 300,
+      "opportunities": 300000,
+      "total_defects": 569.0
+    },
+    "B": {
+      "dppm": 2016.6666666666665,
+      "n_wafers": 300,
+      "opportunities": 300000,
+      "total_defects": 605.0
+    }
+  },
+  "lot_means": {
+    "A/cd_bias": {
+      "first": [
+        -3.2937772765290343,
+        -3.067034855758252,
+        -3.2754570784638593
+      ],
+      "last": [
+        -5.132793319721936,
+        -3.699306262079938,
+        -4.303713280396493
+      ],
+      "n_lots": 30
+    },
+    "A/defect_count": {
+      "first": [
+        1.3,
+        1.7,
+        2.1
+      ],
+      "last": [
+        1.4,
+        2.1,
+        1.6
+      ],
+      "n_lots": 30
+    },
+    "A/etch_depth": {
+      "first": [
+        47.35359689343984,
+        45.660578084381825,
+        46.16152287625889
+      ],
+      "last": [
+        131.6840170256099,
+        136.6004714470667,
+        142.05879292067073
+      ],
+      "n_lots": 30
+    },
+    "A/etch_rate": {
+      "first": [
+        47.35359689343984,
+        45.660578084381825,
+        46.16152287625889
+      ],
+      "last": [
+        131.6840170256099,
+        136.6004714470667,
+        142.05879292067073
+      ],
+      "n_lots": 30
+    },
+    "A/wiwnu": {
+      "first": [
+        1.4573460485360228,
+        1.3919482425521794,
+        1.0197011523035087
+      ],
+      "last": [
+        0.46298879005096766,
+        0.4646580987975919,
+        0.4273430604831997
+      ],
+      "n_lots": 30
+    },
+    "B/cd_bias": {
+      "first": [
+        -1.070964858445758,
+        -2.3678532544952735,
+        -2.1108628156771427
+      ],
+      "last": [
+        -0.7535721736560609,
+        -1.4174818694560563,
+        -1.7468362001219875
+      ],
+      "n_lots": 30
+    },
+    "B/defect_count": {
+      "first": [
+        1.7,
+        1.8,
+        2.9
+      ],
+      "last": [
+        2.4,
+        1.4,
+        2.5
+      ],
+      "n_lots": 30
+    },
+    "B/etch_depth": {
+      "first": [
+        84.66681378610359,
+        84.3362558732561,
+        84.8698752784655
+      ],
+      "last": [
+        84.15173935446438,
+        83.96356903206357,
+        83.31702663974772
+      ],
+      "n_lots": 30
+    },
+    "B/etch_rate": {
+      "first": [
+        84.66681378610359,
+        84.3362558732561,
+        84.8698752784655
+      ],
+      "last": [
+        84.15173935446438,
+        83.96356903206357,
+        83.31702663974772
+      ],
+      "n_lots": 30
+    },
+    "B/wiwnu": {
+      "first": [
+        0.6944041804032066,
+        0.632359294782841,
+        0.6153318246408375
+      ],
+      "last": [
+        0.7137238600655473,
+        0.6573064728135034,
+        0.6173291122170315
+      ],
+      "n_lots": 30
+    }
+  },
+  "scenario": {
+    "n_lots": 30,
+    "phase_i_n_lots": 10,
+    "seed": 20260101
+  },
+  "schema": 1,
+  "yields": {
+    "A": {
+      "measurement_pass_rate": 0.75,
+      "n_lots": 30,
+      "n_lots_pass": 21,
+      "n_measurements": 1800,
+      "n_wafers": 300,
+      "n_wafers_pass": 210
+    },
+    "B": {
+      "measurement_pass_rate": 1.0,
+      "n_lots": 30,
+      "n_lots_pass": 30,
+      "n_measurements": 1800,
+      "n_wafers": 300,
+      "n_wafers_pass": 300
+    }
+  }
+}

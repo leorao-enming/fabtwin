@@ -32,13 +32,15 @@ scripts/          # reproduce_cases, export_figures, build_report
 ## Commands
 
 ```bash
-make setup     # create venv, install project + dev deps
+make setup     # create venv, install pinned deps from requirements.lock + project
 make test      # fast unit tests, no network — PR gate
 make validate  # run engineering validation, write evidence/validation-summary.json
 make cases     # rebuild all frozen case tables/figures from configs
 make app       # run the Streamlit dashboard
 make report    # build the technical report from evidence + cases only
 ```
+
+`requirements.lock` pins runtime + dev deps for Python 3.11 (regenerate: `uv pip compile pyproject.toml --extra dev --universal --python-version 3.11 -o requirements.lock`). NumPy random streams are not guaranteed identical across versions, so cross-machine numbers are checked by `python scripts/fingerprint.py` against `tests/validation/golden/fingerprint.json`.
 
 `make validate` and `make cases` are the only commands allowed to produce numbers referenced in the report, README, or resume bullets — nothing here is hand-edited after the fact.
 

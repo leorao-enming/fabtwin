@@ -4,27 +4,6 @@ All notable changes to this project are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); this project uses `vX.Y.Z` tags
 only at real release Gates (T5 = v1.0.0), not for intermediate work.
 
-## [Xbar charts wired, validation gate widened] - 2026-11-22
-
-### Added
-
-- `analysis.run_xbar_r` / `run_xbar_s` (plus `extract_lot_subgroups`): Xbar-R and Xbar-S
-  on the simulator's observation table. Subgroup = one lot, observations = per-wafer means
-  of the metric (subgroup size = `lot_size_wafers`; Xbar-R needs 2..10). Phase I/II split by
-  lot like the other charts; one point per Phase II lot, out of control if the Xbar or the
-  R/S point is; both limit sets recorded in `limits.params`. No `false_alarm_target`
-  (a joint two-chart rule has no single multiplier to calibrate).
-- `tests/unit/test_analysis_xbar.py`.
-- `tests/validation/test_pca_known_answers.py` (eigenvalue, T^2 F-limit and SPE chi-square
-  known answers, copied from the unit tests) and
-  `tests/validation/test_detection_known_answers.py` (hand-built SPCRunResult with known
-  detection delay and pre/post-fault alarm counts).
-
-### Changed
-
-- The mandatory `scripts/validate.py` gate (`pytest tests/validation`) now covers PCA
-  monitoring and detection scoring; its docstring says so.
-
 ## [Unreleased]
 
 ### Added
@@ -308,21 +287,6 @@ deliverable, not T1's, per the Roadmap table.
   multi-sensor data.
 
 
-## [ADR 0004: chamber baseline process sigma] - 2026-11-22
-
-### Added
-
-- `ToolChamberConfig.process_sigma_multiplier` (default 1.0, must be > 0): steady-state
-  scale on a chamber's lot- and wafer-level sigma for `etch_depth` and `cd_bias`,
-  compounding with `variance_inflation` faults; site noise unchanged. Lets case 2 be a
-  fault-free pair of chambers with similar means and different variance.
-- `hidden_truth["chamber_process_sigma_multipliers"]`.
-- `docs/adr/0004-chamber-baseline-process-sigma.md`; data dictionary section 5 note and
-  Amendments line; case-studies open item resolved.
-- `tests/unit/test_chamber_sigma.py`: default bit-identical to explicit 1.0, exact scaling
-  of process deviations, site-noise-only and other chamber unaffected, compounding with a
-  fault, validation.
-
 ## [T3 review fixes] - 2026-11-21
 
 Fixes for the six issues the 2026-11-05 T3 review found at `775ce5e` (all existing checks
@@ -423,3 +387,58 @@ re-seeded:
 - Not yet used by any case study; normality is assumed (approximation for wiwnu and
   defect_count). SPE's own small-Phase-I bias (review: 9.2 % at 15 lots vs 1 % nominal) is
   absorbed by the PCA bootstrap only in the family-wise sense.
+
+## [T3 step 5: cross-system consistency] - 2026-11-22
+
+### Added
+
+- `requirements.lock`: pinned runtime + dev dependencies for Python 3.11, universal
+  (cross-platform), compiled with `uv pip compile`. `make setup` now installs from it
+  (`pip install -r requirements.lock`, then `pip install -e . --no-deps`).
+- `.gitattributes`: `* text=auto eol=lf`, with binary markers for png/jpg/pdf/gz/zip/mat/parquet.
+- `scripts/fingerprint.py`: runs a fixed small scenario through the public API (simulate, I-MR/
+  EWMA/CUSUM on a drifting chamber and its sibling, score_detection, yield, DPPM) and emits a
+  JSON fingerprint; `--write` regenerates the golden file (requires a changelog entry).
+- `tests/validation/golden/fingerprint.json` and `tests/validation/test_fingerprint.py`:
+  floats at rel/abs 1e-9, alarm indices and counts exactly equal; raw data hashes are not compared.
+- `scripts/compare_fingerprints.py` and a `fingerprint-compare` CI job that diffs the
+  fingerprints produced on each OS.
+- CI `test` job is now a matrix of ubuntu-latest and macos-latest, installs from the lock, and
+  runs unit + validation tests. Windows is not included because development moved to the
+  MacBook; adding `windows-latest` later is a one-line change to the matrix.
+
+## [ADR 0004: chamber baseline process sigma] - 2026-11-22
+
+### Added
+
+- `ToolChamberConfig.process_sigma_multiplier` (default 1.0, must be > 0): steady-state
+  scale on a chamber's lot- and wafer-level sigma for `etch_depth` and `cd_bias`,
+  compounding with `variance_inflation` faults; site noise unchanged. Lets case 2 be a
+  fault-free pair of chambers with similar means and different variance.
+- `hidden_truth["chamber_process_sigma_multipliers"]`.
+- `docs/adr/0004-chamber-baseline-process-sigma.md`; data dictionary section 5 note and
+  Amendments line; case-studies open item resolved.
+- `tests/unit/test_chamber_sigma.py`: default bit-identical to explicit 1.0, exact scaling
+  of process deviations, site-noise-only and other chamber unaffected, compounding with a
+  fault, validation.
+
+## [Xbar charts wired, validation gate widened] - 2026-11-22
+
+### Added
+
+- `analysis.run_xbar_r` / `run_xbar_s` (plus `extract_lot_subgroups`): Xbar-R and Xbar-S
+  on the simulator's observation table. Subgroup = one lot, observations = per-wafer means
+  of the metric (subgroup size = `lot_size_wafers`; Xbar-R needs 2..10). Phase I/II split by
+  lot like the other charts; one point per Phase II lot, out of control if the Xbar or the
+  R/S point is; both limit sets recorded in `limits.params`. No `false_alarm_target`
+  (a joint two-chart rule has no single multiplier to calibrate).
+- `tests/unit/test_analysis_xbar.py`.
+- `tests/validation/test_pca_known_answers.py` (eigenvalue, T^2 F-limit and SPE chi-square
+  known answers, copied from the unit tests) and
+  `tests/validation/test_detection_known_answers.py` (hand-built SPCRunResult with known
+  detection delay and pre/post-fault alarm counts).
+
+### Changed
+
+- The mandatory `scripts/validate.py` gate (`pytest tests/validation`) now covers PCA
+  monitoring and detection scoring; its docstring says so.
