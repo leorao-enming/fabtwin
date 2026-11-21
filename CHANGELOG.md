@@ -287,6 +287,21 @@ deliverable, not T1's, per the Roadmap table.
   multi-sensor data.
 
 
+## [ADR 0004: chamber baseline process sigma] - 2026-11-22
+
+### Added
+
+- `ToolChamberConfig.process_sigma_multiplier` (default 1.0, must be > 0): steady-state
+  scale on a chamber's lot- and wafer-level sigma for `etch_depth` and `cd_bias`,
+  compounding with `variance_inflation` faults; site noise unchanged. Lets case 2 be a
+  fault-free pair of chambers with similar means and different variance.
+- `hidden_truth["chamber_process_sigma_multipliers"]`.
+- `docs/adr/0004-chamber-baseline-process-sigma.md`; data dictionary section 5 note and
+  Amendments line; case-studies open item resolved.
+- `tests/unit/test_chamber_sigma.py`: default bit-identical to explicit 1.0, exact scaling
+  of process deviations, site-noise-only and other chamber unaffected, compounding with a
+  fault, validation.
+
 ## [T3 review fixes] - 2026-11-21
 
 Fixes for the six issues the 2026-11-05 T3 review found at `775ce5e` (all existing checks

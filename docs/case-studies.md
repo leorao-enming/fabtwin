@@ -70,7 +70,8 @@ before/after comparison actually show recovery (not just "alarm fired").
 - Exact drift rate / variance-inflation factor / degradation rate magnitudes
   for each case — these are tuning choices made once the simulator exists
   and can be inspected, not decided blind now.
-- Whether case 2's variance difference is expressed as two different
-  `variance_inflation`-style baseline parameters or as a distinct config
-  field outside the fault-event vocabulary (since it's steady-state, not an
-  injected event) — an implementation decision for T1, not a schema change.
+- ~~Whether case 2's variance difference is expressed as two different
+  `variance_inflation`-style baseline parameters or as a distinct config field
+  outside the fault-event vocabulary~~ — resolved by
+  [ADR 0004](adr/0004-chamber-baseline-process-sigma.md): a per-chamber
+  `ToolChamberConfig.process_sigma_multiplier` (steady state, not a fault event).

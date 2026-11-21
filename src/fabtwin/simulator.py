@@ -113,11 +113,14 @@ def simulate(config: SimulationConfig) -> SimulationResult:
                 config.faults, tc.tool_id, tc.chamber_id, "cd_bias", t, lots_processed
             )
             # variance_inflation scales the process-level (lot and wafer) sigma
-            depth_sigma_mult = process_sigma_multiplier(
-                config.faults, tc.tool_id, tc.chamber_id, "etch_depth", t
+            # and compounds with the chamber's steady-state multiplier (ADR 0004)
+            depth_sigma_mult = (
+                process_sigma_multiplier(config.faults, tc.tool_id, tc.chamber_id, "etch_depth", t)
+                * tc.process_sigma_multiplier
             )
-            cd_sigma_mult = process_sigma_multiplier(
-                config.faults, tc.tool_id, tc.chamber_id, "cd_bias", t
+            cd_sigma_mult = (
+                process_sigma_multiplier(config.faults, tc.tool_id, tc.chamber_id, "cd_bias", t)
+                * tc.process_sigma_multiplier
             )
             lot_depth_effect = draw_lot_effect(
                 rng, config.random_effects.lot_sigma_nm * depth_sigma_mult
@@ -248,6 +251,9 @@ def simulate(config: SimulationConfig) -> SimulationResult:
         "tool_chamber_offsets": tc_offsets,
         "fixed_effect_etch_depth_nm": fixed_depth,
         "fixed_effect_cd_bias_nm": fixed_cd_bias,
+        "chamber_process_sigma_multipliers": {
+            (tc.tool_id, tc.chamber_id): tc.process_sigma_multiplier for tc in config.tool_chambers
+        },
         "faults": [f.model_dump() for f in config.faults],
     }
     return SimulationResult(observations=observations, hidden_truth=hidden_truth)
