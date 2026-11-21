@@ -75,3 +75,12 @@ jobs:
           make setup
           make test
           make validate
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t fabtwin:ci .
+      - name: Run small case smoke (not just start the container)
+        run: docker run --rm fabtwin:ci

@@ -665,3 +665,31 @@ Case 3 (maintenance 30 h after onset): counterfactual yield breach median 41.0 h
   maintenance; the lead time is measured against a fixed PM slot.
 - `defect_count` degradation in Case 3 is a modelling choice (same wear, more particles);
   without it DPPM would not move.
+
+## [T5 release preparation] - 2026-11-22
+
+Preparation only. **No `v1.0.0` tag, no release.** Docker is not installed on the development
+machine, so the image has **not been built or run**; the first build is the new `docker-smoke`
+CI job. No demo video exists, and the SECOM / LAM9600 real-data runs have not been done.
+
+### Added
+
+- `Dockerfile` (python:3.11-slim-bookworm, deps from `requirements.lock`, then
+  `pip install -e . --no-deps`), `.dockerignore`, and `scripts/docker_smoke.py` (the default
+  container command: runs one case for 2 seeds via `run_case`, validates the manifest against
+  `evidence/case-manifest.schema.json`, exits non-zero on failure). The script was run locally
+  (exit 0; a nonexistent case exits 1).
+- CI job `docker-smoke` (build the image, then run the smoke, not just start the container).
+  Existing jobs unchanged.
+- `scripts/license_report.py` and `docs/release/licenses.md`: license metadata of the
+  packages pinned in `requirements.lock`, from installed distributions (colorama and watchdog
+  are marker-dependent and not installed on macOS, shown as such).
+- `docs/interview/` (project summary, Q&A, resume bullets whose numbers are copied from
+  `cases/*/summary.json` with JSON paths; AI-authorship disclaimer).
+- `docs/release/v1.0.0-checklist.md` and `docs/release/release-notes-draft.md`.
+
+### Changed
+
+- `README.md` overhauled: current status table, "Synthetic data: what this can and cannot tell
+  you" section, quickstart (including Docker, marked unbuilt), where results live, and the
+  external-validation status (pipelines ready, real data not run).
