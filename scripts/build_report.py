@@ -53,9 +53,13 @@ LIMITATIONS = [
     "magnitude, noise levels and Phase I length.",
     "Seed counts are modest; rates near 0 or 1 have wide confidence intervals.",
     "The canonical single-seed run is a demonstration, not evidence of performance.",
-    "Wilson intervals on wafer (and lot) yield assume independent wafers, although the wafers "
-    "of a lot share the lot effect; those intervals are too narrow, and the spread across "
-    "seeds is the honest measure.",
+    "Wafers of a lot share the lot effect, so a plain Wilson interval on wafer yield is too "
+    "narrow. The wafer-yield interval is therefore design-effect-adjusted with lots as "
+    "clusters (n_eff = n / DEFF, DEFF = 1 + (m - 1) ICC, ICC by one-way ANOVA on the lot "
+    "pass fractions; about 94 % coverage in a clustered simulation where plain Wilson gives "
+    "74 %, tests/unit/test_yields.py); the plain Wilson interval is still shown for "
+    "comparison. The ICC is estimated from one run's lots, so it is itself noisy, and the "
+    "spread across seeds stays the headline uncertainty.",
     "Control charts are not reset at maintenance (Case 3), so a chart can keep alarming "
     "after the process has recovered.",
     "Maintenance in Case 3 is a fixed PM slot, not triggered by an alarm; lead times are "
@@ -285,20 +289,26 @@ def render_chamber_comparison(summary: dict[str, Any], src: str) -> list[str]:
     if rows:
         lines += [
             "",
-            f"**DEMO ONLY - single canonical seed {canon.get('seed')}.** Wilson intervals "
-            "treat wafers (and lots) as independent; wafers of a lot share the lot effect, so "
-            "the intervals are too narrow. Never quote these as results.",
+            f"**DEMO ONLY - single canonical seed {canon.get('seed')}.** The wafer-yield "
+            "interval treats lots as clusters (design-effect-adjusted Wilson, DEFF shown); "
+            "the plain Wilson interval, which treats wafers as independent and is too "
+            "narrow, is shown for comparison. Lots are the independent units, so lot yield "
+            "keeps a plain Wilson interval. Never quote these as results.",
             "",
-            "| chamber | mean | sigma within | sigma overall | Cpk | Ppk | wafer yield [95% CI] "
+            "| chamber | mean | sigma within | sigma overall | Cpk | Ppk "
+            "| wafer yield [95% CI, lots as clusters] | DEFF | plain Wilson (too narrow) "
             "| lot yield [95% CI] | source |",
-            "|---|---|---|---|---|---|---|---|---|",
+            "|---|---|---|---|---|---|---|---|---|---|---|",
         ]
         for i, k in enumerate(rows):
             lines.append(
                 f"| {k['chamber_id']} | {_f(k['mean'])} | {_f(k['sigma_within'])} "
                 f"| {_f(k['sigma_overall'])} | {_f(k['cpk'])} | {_f(k['ppk'])} "
-                f"| {_f(k['wafer_yield'])} [{_f(k['wafer_yield_ci95_lo'])}, "
-                f"{_f(k['wafer_yield_ci95_hi'])}] "
+                f"| {_f(k['wafer_yield'], 4)} [{_f(k['wafer_yield_ci95_lo'], 4)}, "
+                f"{_f(k['wafer_yield_ci95_hi'], 4)}] "
+                f"| {_f(k.get('wafer_yield_design_effect'))} "
+                f"| [{_f(k.get('wafer_yield_wilson_ci95_lo'), 4)}, "
+                f"{_f(k.get('wafer_yield_wilson_ci95_hi'), 4)}] "
                 f"| {_f(k['lot_yield'])} [{_f(k['lot_yield_ci95_lo'])}, "
                 f"{_f(k['lot_yield_ci95_hi'])}] | `{src}` `canonical.kpis[{i}]` |"
             )

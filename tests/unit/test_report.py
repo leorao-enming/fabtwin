@@ -152,6 +152,7 @@ def test_case_tables_numbers_come_from_source_json(
 
 def test_limitations_mention_known_caveats() -> None:
     text = " ".join(br.LIMITATIONS)
-    assert "independent wafers" in text and "too narrow" in text
+    # the clustered-wafer caveat now describes the fix (design-effect-adjusted interval)
+    assert "too narrow" in text and "lots as clusters" in text and "design-effect" in text
     assert "not reset at maintenance" in text
     assert "fixed PM slot" in text

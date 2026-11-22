@@ -187,6 +187,10 @@ def test_case2_mini_run(mini2):
         # site-level overall sigma includes lot-to-lot, so Pp <= Cp and Ppk <= Cpk here
         assert row["ppk"] <= row["cpk"]
         assert row["wafer_yield_ci95_lo"] <= row["wafer_yield"] <= row["wafer_yield_ci95_hi"]
+        # lots are clusters: the cluster-aware interval contains the naive Wilson one
+        assert row["wafer_yield_design_effect"] >= 1.0
+        assert row["wafer_yield_ci95_lo"] <= row["wafer_yield_wilson_ci95_lo"]
+        assert row["wafer_yield_ci95_hi"] >= row["wafer_yield_wilson_ci95_hi"]
         assert 0.0 <= row["lot_yield"] <= row["wafer_yield"] <= 1.0
     s = mini2.summary
     assert s["chambers"]["CH-B"]["ppk"]["median"] < s["chambers"]["CH-A"]["ppk"]["median"]
@@ -278,6 +282,9 @@ def test_case3_mini_run(mini3):
         )
         # the defect_count degradation raises DPPM while degraded
         assert row["degraded_dppm"] > row["baseline_dppm"]
+        for w in ("baseline", "degraded", "post_maintenance"):
+            assert row[f"{w}_wafer_yield_ci95_lo"] <= row[f"{w}_wafer_yield_wilson_ci95_lo"]
+            assert row[f"{w}_wafer_yield_wilson_ci95_hi"] <= row[f"{w}_wafer_yield_ci95_hi"]
     s = mini3.summary
     assert set(s["windows"]) == {"baseline", "degraded", "post_maintenance"}
     assert s["detection"]["EWMA"]["calibrated"]["calibration_check"]["target"] == 0.05
