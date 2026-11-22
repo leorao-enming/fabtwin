@@ -496,6 +496,22 @@ def figure_comparison_summary(result: CaseResult, path: Path) -> None:
     plt.close(fig)
 
 
+def _canonical_yield_ci_sentence(result: CaseResult) -> str:
+    if result.canonical is None:
+        return ""
+    parts = []
+    for k in result.canonical.rows:
+        parts.append(
+            f"{k['chamber_id']} {_yield_pct(k['wafer_yield'], 2)}: cluster-aware "
+            f"[{_yield_pct(k['wafer_yield_ci95_lo'], 2)}, "
+            f"{_yield_pct(k['wafer_yield_ci95_hi'], 2)}]"
+            f" (DEFF {_fmt(k['wafer_yield_design_effect'], 2)}) vs Wilson "
+            f"[{_yield_pct(k['wafer_yield_wilson_ci95_lo'], 2)}, "
+            f"{_yield_pct(k['wafer_yield_wilson_ci95_hi'], 2)}]"
+        )
+    return f" Canonical seed {result.canonical.seed}: " + "; ".join(parts) + "."
+
+
 def readme_comparison(result: CaseResult) -> str:
     cfg = result.config
     a = ChamberComparisonAnalysis.model_validate(cfg.analysis)
@@ -620,9 +636,13 @@ def readme_comparison(result: CaseResult) -> str:
         "Here the multiplier also scales the lot-to-lot sigma, so lot means still show the "
         "difference; a chamber whose extra variance were only within-lot would look the same "
         "as its sibling on lot means. Only the site-level numbers match the spec's level.",
-        "- The per-seed Wilson intervals on wafer yield (results.csv, canonical KPIs) treat "
-        "wafers as independent; wafers of a lot share the lot effect, so those intervals are "
-        "too narrow. The seed-to-seed spread above is the honest uncertainty.",
+        "- The per-seed wafer-yield intervals (results.csv, canonical KPIs) treat lots as "
+        "clusters: wafers of a lot share the lot effect, so `wafer_yield_ci95_lo/hi` is the "
+        "design-effect-adjusted Wilson interval (n_eff = n / DEFF, DEFF = 1 + (m - 1) ICC, ICC "
+        "from the lot pass fractions). The naive Wilson interval that treats wafers as "
+        "independent is kept as `wafer_yield_wilson_ci95_lo/hi` for comparison."
+        + _canonical_yield_ci_sentence(result)
+        + " The seed-to-seed spread above remains the headline uncertainty.",
     ]
     if result.manifest["warnings"]:
         lines += ["", "## Warnings", ""] + [f"- {w}" for w in result.manifest["warnings"]]

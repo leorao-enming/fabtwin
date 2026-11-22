@@ -13,6 +13,7 @@ keeps this layer honest in the same way analysis.py is.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import pandas as pd
@@ -96,6 +97,117 @@ def wilson_interval(passes: int, n: int, z: float = 1.96) -> tuple[float, float]
     centre = (p + z**2 / (2 * n)) / denom
     half = z * math.sqrt(p * (1 - p) / n + z**2 / (4 * n**2)) / denom
     return max(0.0, centre - half), min(1.0, centre + half)
+
+
+@dataclass(frozen=True)
+class ClusteredInterval:
+    """A cluster-aware interval for a proportion, with its ingredients and the naive
+    Wilson interval kept alongside for comparison."""
+
+    lo: float
+    hi: float
+    passes: int
+    n: int
+    n_clusters: int
+    mean_cluster_size: float
+    icc: float
+    design_effect: float
+    n_effective: float
+    wilson_lo: float
+    wilson_hi: float
+
+
+def anova_icc(passes: Sequence[int], sizes: Sequence[int]) -> float:
+    """One-way ANOVA estimate of the intra-cluster correlation of a binary outcome
+    (Fleiss 1981; Donner 1986), clipped to [0, 1].
+
+    `passes[i]` of `sizes[i]` units in cluster i pass. With n0 the ANOVA average cluster
+    size, ICC = (MSB - MSW) / (MSB + (n0 - 1) MSW). Degenerate cases return 0: a single
+    unit per cluster (no within-cluster variation to compare against), or no variation at
+    all (p = 0 or 1). A negative estimate (less between-cluster spread than binomial
+    sampling alone gives) is clipped to 0, i.e. no inflation. Fewer than two clusters
+    cannot separate the two variance components and returns 1 (fully clustered: the
+    conservative choice)."""
+    y = [int(v) for v in passes]
+    m = [int(v) for v in sizes]
+    if len(y) != len(m):
+        raise ValueError("passes and sizes must have the same length")
+    if any(mi <= 0 for mi in m) or any(not 0 <= yi <= mi for yi, mi in zip(y, m, strict=True)):
+        raise ValueError("each cluster needs size > 0 and 0 <= passes <= size")
+    k = len(m)
+    n = sum(m)
+    if k < 2:
+        return 1.0
+    if n == k:
+        return 0.0
+    total = sum(y)
+    ss_y2 = sum(yi * yi / mi for yi, mi in zip(y, m, strict=True))
+    msb = (ss_y2 - total * total / n) / (k - 1)
+    msw = (total - ss_y2) / (n - k)
+    n0 = (n - sum(mi * mi for mi in m) / n) / (k - 1)
+    denom = msb + (n0 - 1) * msw
+    if denom <= 0:
+        return 0.0
+    return min(1.0, max(0.0, (msb - msw) / denom))
+
+
+def _wilson_real_n(p: float, n: float, z: float) -> tuple[float, float]:
+    denom = 1 + z**2 / n
+    centre = (p + z**2 / (2 * n)) / denom
+    half = z * math.sqrt(max(0.0, p * (1 - p) / n + z**2 / (4 * n**2))) / denom
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def cluster_wilson_interval(
+    passes: Sequence[int], sizes: Sequence[int], z: float = 1.96
+) -> ClusteredInterval:
+    """Design-effect-adjusted Wilson interval for a proportion of units grouped in clusters
+    (wafers in lots): the Wilson score interval evaluated at the pooled proportion with
+    the effective sample size n_eff = n / DEFF, DEFF = 1 + (m_bar - 1) * ICC (Kish 1965;
+    Donner & Klar 2000).
+
+    ICC is the clipped one-way ANOVA estimate (`anova_icc`) from the per-cluster pass
+    fractions; m_bar is the size-weighted mean cluster size sum(m_i^2) / n, which equals
+    the common cluster size when all clusters are equal and gives the right DEFF for
+    unequal ones. Consequences that the tests pin down:
+
+    - ICC = 0 (independent units): DEFF = 1 and the interval *is* the Wilson interval.
+    - ICC = 1 (all-or-nothing clusters, equal sizes): n_eff = number of clusters, and the
+      interval is the Wilson interval on the cluster-level proportion.
+    - In between, it keeps the Wilson behaviour near 0 and 1 (never degenerate, never
+      outside [0, 1]) while widening by roughly sqrt(DEFF).
+
+    Why this and not a cluster bootstrap over lots as the primary method: it is closed
+    form and deterministic (no seed, no resampling noise in frozen tables), it reduces to
+    Wilson exactly when there is no clustering, and it stays informative at p = 0 or 1,
+    where a percentile bootstrap collapses to a zero-width interval. Its coverage was
+    checked by simulation on clustered beta-binomial data (tests/unit/test_yields.py).
+    The plain `wilson_interval` remains available and is returned here for comparison."""
+    y = [int(v) for v in passes]
+    m = [int(v) for v in sizes]
+    if not m:
+        raise ValueError("at least one cluster is required")
+    icc = anova_icc(y, m)
+    n = sum(m)
+    k_pass = sum(y)
+    m_bar = sum(mi * mi for mi in m) / n
+    deff = 1.0 + (m_bar - 1.0) * icc
+    n_eff = n / deff
+    lo, hi = _wilson_real_n(k_pass / n, n_eff, z)
+    w_lo, w_hi = wilson_interval(k_pass, n, z)
+    return ClusteredInterval(
+        lo=lo,
+        hi=hi,
+        passes=k_pass,
+        n=n,
+        n_clusters=len(m),
+        mean_cluster_size=m_bar,
+        icc=icc,
+        design_effect=deff,
+        n_effective=n_eff,
+        wilson_lo=w_lo,
+        wilson_hi=w_hi,
+    )
 
 
 def _required_rows(observations: pd.DataFrame, cfg: YieldConfig) -> pd.DataFrame:

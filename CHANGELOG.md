@@ -734,3 +734,43 @@ CI job. No demo video exists, and the SECOM / LAM9600 real-data runs have not be
 - CI: `lock-check` job (ubuntu) running `scripts/check_lock.py`; the ubuntu test leg also runs
   `scripts/license_report.py` and uploads `licenses-linux` as an artifact (resolves the
   marker-dependent colorama/watchdog entries that read "not installed" on macOS). Not committed.
+
+## [Cluster-aware wafer-yield intervals] - 2026-11-22
+
+### Added
+
+- `fabtwin.yields.anova_icc` (one-way ANOVA intra-cluster correlation of a binary outcome,
+  clipped to [0, 1]) and `fabtwin.yields.cluster_wilson_interval`: the Wilson score interval
+  at the pooled proportion with the effective sample size n_eff = n / DEFF,
+  DEFF = 1 + (m_bar - 1) ICC, lots as clusters (m_bar = sum m_i^2 / n). Chosen over a cluster
+  bootstrap because it is closed form and seed-free, equals Wilson exactly when ICC = 0, and
+  stays informative at p = 0 or 1. `wilson_interval` is unchanged and still available.
+- Tests: hand-computed ICC; ICC = 0 reproduces Wilson exactly (and on independent
+  binomial wafers the median width ratio is within 10 %); all-or-nothing lots give
+  ICC = 1, n_eff = number of lots and the lot-level Wilson interval; coverage on 2000
+  clustered beta-binomial replicates (30 lots x 25 wafers, p = 0.9, ICC = 0.1, seed 123):
+  cluster-aware 0.9385, plain Wilson 0.7365 (test runs in < 0.1 s).
+
+### Changed
+
+- Case layer (`yield_kpis`): `wafer_yield_ci95_lo/hi` is now the cluster-aware interval; the
+  plain Wilson interval is kept as `wafer_yield_wilson_ci95_lo/hi`, with
+  `wafer_yield_icc`, `wafer_yield_design_effect` and `wafer_yield_n_effective`. Lot yield keeps
+  a plain Wilson interval (lots are the independent units). Case 3 rows now also carry the
+  per-window wafer-yield intervals (`<window>_wafer_yield_ci95_*`,
+  `<window>_wafer_yield_wilson_ci95_*`, `<window>_wafer_yield_design_effect`).
+- Dashboard Case 2 table and the report's Case 2 canonical table show both intervals and the
+  DEFF; README, report limitations and interview notes describe the fix instead of the
+  "Wilson is too narrow" caveat.
+- Cases regenerated. Compared programmatically with the previous `summary.json` and
+  `results.csv`: apart from run_id / timestamp_utc / git_sha / wall_time_s, the only changed
+  values are the Case 2 canonical `wafer_yield_ci95_lo/hi`; all other KPIs are identical and
+  the new keys are additions.
+- Case 2 CH-B, canonical seed 42 (`cases/tool-chamber-comparison/summary.json`
+  `canonical.kpis[1]`), wafer yield 0.984:
+  - before (plain Wilson, `wafer_yield_wilson_ci95_lo/hi`): [0.975415, 0.989619],
+    width 0.014204
+  - after (lots as clusters, `wafer_yield_ci95_lo/hi`): [0.960445, 0.993621], width 0.033176
+    (`wafer_yield_icc` 0.156336, `wafer_yield_design_effect` 4.752066,
+    `wafer_yield_n_effective` 263.043478 of 1250 wafers); about 2.3x wider.
+  - CH-A (wafer yield 1.0, no failing wafer, ICC 0) is unchanged: [0.996936, 1.0].

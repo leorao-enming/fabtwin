@@ -51,7 +51,14 @@ from fabtwin.config import SITE_LEVEL_METRICS, FaultEvent, Metric, SimulationCon
 from fabtwin.detection import score_detection
 from fabtwin.simulator import SITE_IDS, simulate
 from fabtwin.spc.capability import cp_cpk, pp_ppk, sigma_overall, sigma_within
-from fabtwin.yields import DPPMConfig, SpecLimit, YieldConfig, compute_dppm, evaluate_yield
+from fabtwin.yields import (
+    DPPMConfig,
+    SpecLimit,
+    YieldConfig,
+    cluster_wilson_interval,
+    compute_dppm,
+    evaluate_yield,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CASES_CONFIG_DIR = REPO_ROOT / "configs" / "cases"
@@ -690,16 +697,33 @@ def _yield_config(
 
 
 def yield_kpis(chamber_obs: pd.DataFrame, cfg: YieldConfig) -> dict[str, Any]:
-    """Wafer and lot yield (data-dictionary.md section 8) with 95 % Wilson intervals.
-    The Wilson interval treats wafers (lots) as independent trials; wafers of one lot share
-    the lot effect, so the wafer interval is narrower than the true uncertainty - the
-    multi-seed spread is the honest measure."""
+    """Wafer and lot yield (data-dictionary.md section 8) with 95 % intervals.
+
+    Wafers of one lot share the lot random effect, so they are clustered: the primary
+    wafer-yield interval (`wafer_yield_ci95_lo/hi`) is the design-effect-adjusted Wilson
+    interval with lots as clusters (`fabtwin.yields.cluster_wilson_interval`); the naive
+    Wilson interval that treats wafers as independent is kept as
+    `wafer_yield_wilson_ci95_lo/hi` for comparison, with the ingredients (`wafer_yield_icc`,
+    `wafer_yield_design_effect`, `wafer_yield_n_effective`). Lots are the independent
+    units, so the lot-yield interval stays a plain Wilson interval. The multi-seed spread
+    remains the headline uncertainty."""
     res = evaluate_yield(chamber_obs, cfg)
     n_w = len(res.wafer_table)
     k_w = int(res.wafer_table["wafer_pass"].sum())
     n_l = len(res.lot_table)
     k_l = int(res.lot_table["lot_pass"].sum())
-    w_lo, w_hi = wilson_interval(k_w, n_w)
+    nan2 = (math.nan, math.nan)
+    if n_l:
+        ci = cluster_wilson_interval(
+            res.lot_table["n_wafers_pass"].astype(int).tolist(),
+            res.lot_table["n_wafers"].astype(int).tolist(),
+        )
+        w_lo, w_hi = ci.lo, ci.hi
+        naive_lo, naive_hi = ci.wilson_lo, ci.wilson_hi
+        icc, deff, n_eff = ci.icc, ci.design_effect, ci.n_effective
+    else:
+        (w_lo, w_hi), (naive_lo, naive_hi) = nan2, nan2
+        icc = deff = n_eff = math.nan
     l_lo, l_hi = wilson_interval(k_l, n_l)
     return {
         "measurement_pass_rate": _r(res.measurement_pass_rate),
@@ -708,6 +732,11 @@ def yield_kpis(chamber_obs: pd.DataFrame, cfg: YieldConfig) -> dict[str, Any]:
         "wafer_yield": _r(k_w / n_w if n_w else math.nan),
         "wafer_yield_ci95_lo": _r(w_lo),
         "wafer_yield_ci95_hi": _r(w_hi),
+        "wafer_yield_wilson_ci95_lo": _r(naive_lo),
+        "wafer_yield_wilson_ci95_hi": _r(naive_hi),
+        "wafer_yield_icc": _r(icc),
+        "wafer_yield_design_effect": _r(deff),
+        "wafer_yield_n_effective": _r(n_eff),
         "lots_pass": k_l,
         "lot_yield": _r(k_l / n_l if n_l else math.nan),
         "lot_yield_ci95_lo": _r(l_lo),
@@ -981,6 +1010,11 @@ def _comparison_canonical_kpis(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "wafer_yield",
         "wafer_yield_ci95_lo",
         "wafer_yield_ci95_hi",
+        "wafer_yield_wilson_ci95_lo",
+        "wafer_yield_wilson_ci95_hi",
+        "wafer_yield_icc",
+        "wafer_yield_design_effect",
+        "wafer_yield_n_effective",
         "lot_yield",
         "lot_yield_ci95_lo",
         "lot_yield_ci95_hi",
@@ -996,6 +1030,15 @@ def _comparison_canonical_kpis(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 WINDOWS = ("baseline", "degraded", "post_maintenance")
 WINDOW_KPIS = ("mean", "cpk", "ppk", "wafer_yield", "lot_yield", "dppm")
+# per-seed (not summarised over seeds) wafer-yield interval of each window: the
+# cluster-aware interval first, the naive Wilson one for comparison
+WINDOW_YIELD_CI_KEYS = (
+    "wafer_yield_ci95_lo",
+    "wafer_yield_ci95_hi",
+    "wafer_yield_wilson_ci95_lo",
+    "wafer_yield_wilson_ci95_hi",
+    "wafer_yield_design_effect",
+)
 
 
 class DegradationRecoveryAnalysis(BaseModel):
@@ -1188,7 +1231,7 @@ def _degradation_seed(
         "breach_before_maintenance": breach is not None and breach < recovery,
     }
     for w in WINDOWS:
-        for k in WINDOW_KPIS:
+        for k in (*WINDOW_KPIS, *WINDOW_YIELD_CI_KEYS):
             seed_cols[f"{w}_{k}"] = windows[w][k]
 
     rows: list[dict[str, Any]] = []
