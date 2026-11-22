@@ -70,6 +70,7 @@ make validate  # engineering validation, writes evidence/validation-summary.json
 make cases     # rebuild all three frozen case studies (~30 s)
 make app       # Streamlit dashboard (frozen case results + canonical-seed run)
 make report    # build docs/report/report.md|html from evidence + cases only
+python scripts/check_lock.py  # verify requirements*.lock match pyproject.toml (needs `pip install uv`; `--update` rewrites)
 ```
 
 Docker (not yet built anywhere — see `Dockerfile`; CI job `docker-smoke` is its first test):
@@ -79,6 +80,8 @@ docker build -t fabtwin .
 docker run --rm fabtwin                      # default: runs one case for 2 seeds, validates the manifest
 docker run --rm -p 8501:8501 fabtwin streamlit run app/main.py --server.address=0.0.0.0
 ```
+
+`requirements-external.lock` (`--extra dev --extra external`, adds scikit-learn for the SECOM audit) is kept separate so the core lock stays small; install it instead of `requirements.lock` only to run the external-validation tests.
 
 ## Where results live
 

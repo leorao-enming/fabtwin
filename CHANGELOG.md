@@ -721,3 +721,16 @@ CI job. No demo video exists, and the SECOM / LAM9600 real-data runs have not be
 - Frozen view renders all three kinds; interactive default run per kind (wall times printed,
   all < 90 s); unknown-kind fallback; every number in each case table of the report is found in
   its source JSON (all three cases).
+
+## [Lock consistency check] - 2026-11-22
+
+### Added
+
+- `scripts/check_lock.py`: regenerates the lock files with `uv pip compile --universal
+  --python-version 3.11` into a temp dir and diffs them against the committed ones (header
+  comments ignored); exit 1 with a diff summary if out of sync, `--update` rewrites them.
+- `requirements-external.lock` (`--extra dev --extra external`): separate lock that adds
+  scikit-learn for the SECOM audit; the core `requirements.lock` is unchanged and stays small.
+- CI: `lock-check` job (ubuntu) running `scripts/check_lock.py`; the ubuntu test leg also runs
+  `scripts/license_report.py` and uploads `licenses-linux` as an artifact (resolves the
+  marker-dependent colorama/watchdog entries that read "not installed" on macOS). Not committed.

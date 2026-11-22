@@ -48,6 +48,30 @@ jobs:
           name: fingerprint-${{ matrix.os }}
           path: evidence/fingerprint-${{ matrix.os }}.json
 
+      # Linux-generated license list (marker-dependent pins such as colorama/watchdog are
+      # resolved here). Uploaded as an artifact only; CI output is never committed.
+      - name: License report (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: python scripts/license_report.py --out licenses-linux.md
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: licenses-linux
+          path: licenses-linux.md
+
+  lock-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install uv
+        run: pip install uv
+      - name: Lock files match pyproject.toml
+        run: python scripts/check_lock.py
+
   fingerprint-compare:
     needs: test
     runs-on: ubuntu-latest
