@@ -518,6 +518,11 @@
         "wafer_yield": 1.0,
         "wafer_yield_ci95_lo": 0.996936,
         "wafer_yield_ci95_hi": 1.0,
+        "wafer_yield_wilson_ci95_lo": 0.996936,
+        "wafer_yield_wilson_ci95_hi": 1.0,
+        "wafer_yield_icc": 0.0,
+        "wafer_yield_design_effect": 1.0,
+        "wafer_yield_n_effective": 1250.0,
         "lots_pass": 50,
         "lot_yield": 1.0,
         "lot_yield_ci95_lo": 0.928652,
@@ -550,8 +555,13 @@
         "n_wafers": 1250,
         "wafers_pass": 1230,
         "wafer_yield": 0.984,
-        "wafer_yield_ci95_lo": 0.975415,
-        "wafer_yield_ci95_hi": 0.989619,
+        "wafer_yield_ci95_lo": 0.960445,
+        "wafer_yield_ci95_hi": 0.993621,
+        "wafer_yield_wilson_ci95_lo": 0.975415,
+        "wafer_yield_wilson_ci95_hi": 0.989619,
+        "wafer_yield_icc": 0.156336,
+        "wafer_yield_design_effect": 4.752066,
+        "wafer_yield_n_effective": 263.043478,
         "lots_pass": 43,
         "lot_yield": 0.86,
         "lot_yield_ci95_lo": 0.738138,
@@ -566,10 +576,10 @@
     ]
   },
   "manifest": {
-    "run_id": "tool-chamber-comparison-20261121T173219Z-summary-b3bdc310",
+    "run_id": "tool-chamber-comparison-20261122T012917Z-summary-56f81805",
     "case_name": "tool-chamber-comparison",
-    "timestamp_utc": "2026-11-21T17:32:19+00:00",
-    "git_sha": "43e9b189ab90e2a854a63fe6ff70a7e15bdd55ec",
+    "timestamp_utc": "2026-11-22T01:29:17+00:00",
+    "git_sha": "6ebda2bfe47e68251852fb25d4149c6cd6a9b7a6",
     "app_version": "0.0.0",
     "dependency_lock_hash": "sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a",
     "config_hash": "sha256:11dc0e0935de320558687b95b2afbe99bfcbfc22127a2b7e2bc8af7341606bc3",
@@ -609,7 +619,7 @@
         2029
       ]
     },
-    "wall_time_s": 3.547,
+    "wall_time_s": 3.549,
     "warnings": [],
     "kpis": {
       "CH-A": {
@@ -656,10 +666,10 @@
     }
   },
   "canonical_manifest": {
-    "run_id": "tool-chamber-comparison-20261121T173219Z-canonical-8c466002",
+    "run_id": "tool-chamber-comparison-20261122T012917Z-canonical-b2a8d72d",
     "case_name": "tool-chamber-comparison",
-    "timestamp_utc": "2026-11-21T17:32:19+00:00",
-    "git_sha": "43e9b189ab90e2a854a63fe6ff70a7e15bdd55ec",
+    "timestamp_utc": "2026-11-22T01:29:17+00:00",
+    "git_sha": "6ebda2bfe47e68251852fb25d4149c6cd6a9b7a6",
     "app_version": "0.0.0",
     "dependency_lock_hash": "sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a",
     "config_hash": "sha256:11dc0e0935de320558687b95b2afbe99bfcbfc22127a2b7e2bc8af7341606bc3",
@@ -668,7 +678,7 @@
       "canonical": 42,
       "summary": []
     },
-    "wall_time_s": 3.547,
+    "wall_time_s": 3.549,
     "warnings": [
       "single canonical seed: a demo artifact, not a citable result"
     ],
@@ -680,6 +690,11 @@
         "wafer_yield": 1.0,
         "wafer_yield_ci95_lo": 0.996936,
         "wafer_yield_ci95_hi": 1.0,
+        "wafer_yield_wilson_ci95_lo": 0.996936,
+        "wafer_yield_wilson_ci95_hi": 1.0,
+        "wafer_yield_icc": 0.0,
+        "wafer_yield_design_effect": 1.0,
+        "wafer_yield_n_effective": 1250.0,
         "lot_yield": 1.0,
         "lot_yield_ci95_lo": 0.928652,
         "lot_yield_ci95_hi": 1.0
@@ -689,8 +704,13 @@
         "cpk": 1.396335,
         "ppk": 0.797492,
         "wafer_yield": 0.984,
-        "wafer_yield_ci95_lo": 0.975415,
-        "wafer_yield_ci95_hi": 0.989619,
+        "wafer_yield_ci95_lo": 0.960445,
+        "wafer_yield_ci95_hi": 0.993621,
+        "wafer_yield_wilson_ci95_lo": 0.975415,
+        "wafer_yield_wilson_ci95_hi": 0.989619,
+        "wafer_yield_icc": 0.156336,
+        "wafer_yield_design_effect": 4.752066,
+        "wafer_yield_n_effective": 263.043478,
         "lot_yield": 0.86,
         "lot_yield_ci95_lo": 0.738138,
         "lot_yield_ci95_hi": 0.930492

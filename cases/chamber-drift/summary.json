@@ -504,10 +504,10 @@
     ]
   },
   "manifest": {
-    "run_id": "chamber-drift-20261121T173212Z-summary-e3ca94de",
+    "run_id": "chamber-drift-20261122T012911Z-summary-9230a61e",
     "case_name": "chamber-drift",
-    "timestamp_utc": "2026-11-21T17:32:12+00:00",
-    "git_sha": "43e9b189ab90e2a854a63fe6ff70a7e15bdd55ec",
+    "timestamp_utc": "2026-11-22T01:29:11+00:00",
+    "git_sha": "6ebda2bfe47e68251852fb25d4149c6cd6a9b7a6",
     "app_version": "0.0.0",
     "dependency_lock_hash": "sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a",
     "config_hash": "sha256:b9cc5c06470f2239d0cbc4b2edc6006457e427c783ce1d97cc79a97769da778a",
@@ -547,7 +547,7 @@
         2029
       ]
     },
-    "wall_time_s": 5.907,
+    "wall_time_s": 5.771,
     "warnings": [],
     "kpis": {
       "I-MR/classical": {
@@ -617,10 +617,10 @@
     }
   },
   "canonical_manifest": {
-    "run_id": "chamber-drift-20261121T173212Z-canonical-94ba0c82",
+    "run_id": "chamber-drift-20261122T012911Z-canonical-ac8ce91a",
     "case_name": "chamber-drift",
-    "timestamp_utc": "2026-11-21T17:32:12+00:00",
-    "git_sha": "43e9b189ab90e2a854a63fe6ff70a7e15bdd55ec",
+    "timestamp_utc": "2026-11-22T01:29:11+00:00",
+    "git_sha": "6ebda2bfe47e68251852fb25d4149c6cd6a9b7a6",
     "app_version": "0.0.0",
     "dependency_lock_hash": "sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a",
     "config_hash": "sha256:b9cc5c06470f2239d0cbc4b2edc6006457e427c783ce1d97cc79a97769da778a",
@@ -629,7 +629,7 @@
       "canonical": 42,
       "summary": []
     },
-    "wall_time_s": 5.907,
+    "wall_time_s": 5.771,
     "warnings": [
       "single canonical seed: a demo artifact, not a citable result"
     ],
