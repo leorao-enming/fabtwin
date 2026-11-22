@@ -43,6 +43,8 @@ common evaluation mistakes on imbalanced fab data.
 (no real-data results exist). No demo video yet. Docker image never built. No `v1.0.0` tag.
 
 **Limits to state out loud.** Synthetic data; normal/i.i.d. assumptions; calibrated limits
-assume normality; Wilson intervals assume independent trials; cannot represent a real fab.
+assume normality; Wilson intervals assume independent trials (wafer yield uses a
+design-effect-adjusted Wilson interval with lots as clusters instead); cannot represent a
+real fab.
 
 **Reproduce.** `make setup && make test && make validate && make cases && make report`.

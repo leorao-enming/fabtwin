@@ -94,7 +94,8 @@ run.
 implementation; you directed the scope, reviewed it, and (to the extent you have) verified it.
 Say which parts you can fully explain. Do not claim authorship of anything you cannot explain.
 
-**14. What is the weakest part?** Real-data validation is not run; Wilson intervals on wafer
-yield ignore within-lot correlation; calibrated limits assume normality; PCA monitoring is
-only exercised on simulator lot means; the Docker image and demo video were not part of the
-verified build at the time of writing (check the release checklist).
+**14. What is the weakest part?** Real-data validation is not run; the wafer-yield interval
+now accounts for within-lot correlation with a design effect (lots as clusters), but the ICC
+behind it is estimated from one run's lots and is noisy; calibrated limits assume normality;
+PCA monitoring is only exercised on simulator lot means; the Docker image and demo video were
+not part of the verified build at the time of writing (check the release checklist).
