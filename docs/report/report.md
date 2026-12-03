@@ -246,7 +246,68 @@ What the wrong evaluations show (all numbers from the table above):
 
 ### LAM9600 comparison
 
-**Not run yet - data not obtained.** (`evidence/lam9600-comparison.json` absent.)
+Dataset: LAM 9600 metal etch (Wise et al.; Eigenvector Research). Protocol: per experiment: Phase I = first k normal wafers; Phase II = remaining normals + faults; wafer flagged by univariate method if any sensor alarms; rates reported per experiment, never pooled. Frozen config `configs/external/lam9600.toml` (hash in `evidence/lam9600-config.sha256`); input file hash in `evidence/lam9600-data.sha256`.
+
+Detection = share of faulty wafers flagged; false alarm (FA) = share of held-out normal wafers flagged (a per-wafer rate, not the family-wise rate the calibrated limits target). Source of each row: `evidence/lam9600-comparison.json` `experiments[i].<limits>.methods.<method>`.
+
+**Experiment 29** - 34 normal + 9 faulty wafers; Phase I = 17 normal wafers; scored: 9 faulty, 17 normal (one faulty wafer = 0.11 of the detection rate).
+
+| method | detection (classical) | FA (classical) | detection (calibrated) | FA (calibrated) |
+|---|---|---|---|---|
+| I-MR | 1 | 1 | 1 | 0.35 |
+| EWMA | 1 | 1 | 1 | 1 |
+| CUSUM | 1 | 1 | 1 | 1 |
+| PCA-T2 | 0.56 | 0 | 0.67 | 0 |
+| PCA-SPE | 1 | 1 | 0.89 | 0.12 |
+
+Stationarity of the normal wafers (`evidence/lam9600-comparison.json` `experiments[i].stationarity`): 2 of 19 sensors have Phase II normal means more than 2 Phase I sigmas from Phase I (median shift 0.7 sigma); 7 sensors trend with run order (|corr| > 0.5); median lag-1 autocorrelation 0.24 (white-noise bound about 0.34); 1 of 17 scored normal wafers follow a faulty wafer.
+
+PCA: 8 components retained (0.903 of the variance) from 17 Phase I wafers.
+
+**Experiment 31** - 37 normal + 6 faulty wafers; Phase I = 18 normal wafers; scored: 6 faulty, 19 normal (one faulty wafer = 0.17 of the detection rate).
+
+| method | detection (classical) | FA (classical) | detection (calibrated) | FA (calibrated) |
+|---|---|---|---|---|
+| I-MR | 1 | 0.79 | 0.83 | 0.26 |
+| EWMA | 1 | 0.95 | 1 | 0.95 |
+| CUSUM | 1 | 0.95 | 1 | 0.95 |
+| PCA-T2 | 0.67 | 0.05 | 0.67 | 0.05 |
+| PCA-SPE | 1 | 0.95 | 1 | 0.11 |
+
+Stationarity of the normal wafers (`evidence/lam9600-comparison.json` `experiments[i].stationarity`): 2 of 19 sensors have Phase II normal means more than 2 Phase I sigmas from Phase I (median shift 0.53 sigma); 0 sensors trend with run order (|corr| > 0.5); median lag-1 autocorrelation -0.03 (white-noise bound about 0.33); 1 of 19 scored normal wafers follow a faulty wafer.
+
+PCA: 9 components retained (0.924 of the variance) from 18 Phase I wafers.
+
+**Experiment 33** - 37 normal + 6 faulty wafers; Phase I = 18 normal wafers; scored: 6 faulty, 19 normal (one faulty wafer = 0.17 of the detection rate).
+
+| method | detection (classical) | FA (classical) | detection (calibrated) | FA (calibrated) |
+|---|---|---|---|---|
+| I-MR | 1 | 0.95 | 1 | 0.74 |
+| EWMA | 1 | 1 | 1 | 1 |
+| CUSUM | 1 | 1 | 1 | 1 |
+| PCA-T2 | 0.33 | 0 | 0.5 | 0 |
+| PCA-SPE | 1 | 1 | 1 | 0.42 |
+
+Stationarity of the normal wafers (`evidence/lam9600-comparison.json` `experiments[i].stationarity`): 1 of 19 sensors have Phase II normal means more than 2 Phase I sigmas from Phase I (median shift 0.64 sigma); 2 sensors trend with run order (|corr| > 0.5); median lag-1 autocorrelation 0.22 (white-noise bound about 0.33); 1 of 19 scored normal wafers follow a faulty wafer.
+
+PCA: 8 components retained (0.905 of the variance) from 18 Phase I wafers.
+
+**Cross-experiment drift** (`evidence/lam9600-comparison.json` `drift`): mean_shift_in_sigma: mean over sensors of |difference of Phase I means| / pooled within-experiment std. cross_false_alarm_rate: fraction of ALL normal wafers of the second experiment flagged by a classical-limit PCA model fitted on the first experiment's Phase I; values far above alpha show the drift makes a frozen model stale.
+
+| from -> to | mean shift (sigma) | PCA-T2 FA | PCA-SPE FA |
+|---|---|---|---|
+| 29->31 | 4 | 1 | 1 |
+| 29->33 | 11.15 | 1 | 1 |
+| 31->29 | 4 | 1 | 1 |
+| 31->33 | 13.32 | 1 | 1 |
+| 33->29 | 11.15 | 1 | 1 |
+| 33->31 | 13.32 | 1 | 1 |
+
+Reading the tables (caveats, not results):
+
+- Univariate charts flag a wafer if any of its sensors alarms, on wafers in run order. The stationarity lines above show sustained offsets in one or two sensors between Phase I and the later normal wafers of each experiment (and trends in some sensors in experiment 29): the i.i.d. assumption behind the univariate limits and their calibration does not hold, and EWMA/CUSUM, which accumulate a sustained offset, flag most normal wafers as well as the faulty ones. Carry-over from an interleaved faulty wafer is not the explanation (about one scored normal wafer per experiment follows a fault).
+- With fewer Phase I wafers than sensors, the residual covariance used by the classical SPE limit is rank-deficient and the limit is far too tight; the calibrated (bootstrap) SPE limit is the one to read.
+- 6-9 faulty wafers per experiment: each rate moves in steps of 0.11-0.17, so differences of one step are not evidence of a difference between methods.
 
 ## 6. Limitations and statistical assumptions
 
@@ -273,9 +334,9 @@ Limitations:
 
 | item | value | source |
 |---|---|---|
-| validation git SHA | `326233ea1ba0958720c2e58e18817ffa98090541` | `evidence/validation-summary.json` `git_sha` |
-| validation run id | `validate-20261203T055149Z` | `evidence/validation-summary.json` `run_id` |
-| validation timestamp (copied) | 2026-12-03T05:51:49.908164+00:00 | `evidence/validation-summary.json` `timestamp_utc` |
+| validation git SHA | `2d32ddaa59c6f63a295437060d8e770d31676bc8` | `evidence/validation-summary.json` `git_sha` |
+| validation run id | `validate-20261203T060501Z` | `evidence/validation-summary.json` `run_id` |
+| validation timestamp (copied) | 2026-12-03T06:05:01.058769+00:00 | `evidence/validation-summary.json` `timestamp_utc` |
 | validation mandatory checks | PASS | `evidence/validation-summary.json` `checks` |
 | chamber-drift git SHA | `6ebda2bfe47e68251852fb25d4149c6cd6a9b7a6` | `cases/chamber-drift/summary.json` `manifest.git_sha` |
 | chamber-drift config hash | `sha256:b9cc5c06470f2239d0cbc4b2edc6006457e427c783ce1d97cc79a97769da778a` | `cases/chamber-drift/summary.json` `config_hash` |

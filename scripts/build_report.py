@@ -454,6 +454,12 @@ def adr_digest(root: Path) -> list[str]:
 SECOM_METRICS = ("pr_auc", "lift", "roc_auc", "accuracy", "recall", "f1", "cost")
 
 
+def _has(data: Any, *keys: str) -> bool:
+    """True if the evidence has the structure a dedicated renderer expects; otherwise the
+    generic field table is used rather than failing the whole report."""
+    return isinstance(data, dict) and all(k in data for k in keys)
+
+
 def render_secom(data: dict[str, Any], rel: str) -> list[str]:
     """SECOM audit: one row per variant x model (mean +/- sd over the CV folds), then the
     side-by-side contrasts the protocol asks for. Every number is read from `data`."""
@@ -533,6 +539,98 @@ def render_secom(data: dict[str, Any], rel: str) -> list[str]:
     return lines
 
 
+LAM_METHODS = ("I-MR", "EWMA", "CUSUM", "PCA-T2", "PCA-SPE")
+
+
+def render_lam9600(data: dict[str, Any], rel: str, root: Path) -> list[str]:
+    """LAM 9600: one table per experiment (never pooled), classical vs calibrated limits,
+    then the cross-experiment drift table. Every number is read from `data`."""
+    lines = [
+        f"Dataset: {data['dataset']}. Protocol: {data['protocol']}. Frozen config "
+        "`configs/external/lam9600.toml` (hash in `evidence/lam9600-config.sha256`); input "
+        "file hash in `evidence/lam9600-data.sha256`.",
+        "",
+        "Detection = share of faulty wafers flagged; false alarm (FA) = share of held-out normal "
+        "wafers flagged (a per-wafer rate, not the family-wise rate the calibrated limits "
+        f"target). Source of each row: `{rel}` "
+        "`experiments[i].<limits>.methods.<method>`.",
+        "",
+    ]
+    for exp in data["experiments"]:
+        e = exp["experiment"]
+        cl, ca = exp["classical"], exp["calibrated"]
+        n_f = cl["methods"]["I-MR"]["n_faulty_scored"]
+        n_n = cl["methods"]["I-MR"]["n_normal_scored"]
+        lines += [
+            f"**Experiment {e}** - {exp['n_normal']} normal + {exp['n_faulty']} faulty wafers; "
+            f"Phase I = {cl['n_phase_i']} normal wafers; scored: {n_f} faulty, {n_n} normal "
+            f"(one faulty wafer = {_f(1 / n_f, 2)} of the detection rate).",
+            "",
+            "| method | detection (classical) | FA (classical) | detection (calibrated) | "
+            "FA (calibrated) |",
+            "|---|---|---|---|---|",
+        ]
+        for m in LAM_METHODS:
+            a, b = cl["methods"][m], ca["methods"][m]
+            lines.append(
+                f"| {m} | {_f(a['detection_rate'], 2)} | {_f(a['false_alarm_rate'], 2)} | "
+                f"{_f(b['detection_rate'], 2)} | {_f(b['false_alarm_rate'], 2)} |"
+            )
+        st = exp.get("stationarity")
+        if st:
+            lines.append("")
+            lines.append(
+                f"Stationarity of the normal wafers (`{rel}` `experiments[i].stationarity`): "
+                f"{st['sensors_shift_over_2_sigma']} of {st['n_sensors']} sensors have Phase II "
+                f"normal means more than 2 Phase I sigmas from Phase I (median shift "
+                f"{_f(st['phase_ii_normal_shift_sigma_median'], 2)} sigma); "
+                f"{st['sensors_abs_time_corr_over_0_5']} sensors trend with run order "
+                f"(|corr| > 0.5); median lag-1 autocorrelation "
+                f"{_f(st['lag1_autocorr_median'], 2)} (white-noise bound about "
+                f"{_f(st['white_noise_bound_95'], 2)}); "
+                f"{st['phase_ii_normals_right_after_fault']} of "
+                f"{st['n_phase_ii_normals']} scored normal wafers follow a faulty wafer."
+            )
+        pca = cl["methods"]["PCA-SPE"]
+        if "n_components" in pca:
+            lines.append("")
+            lines.append(
+                f"PCA: {pca['n_components']} components retained "
+                f"({_f(pca.get('cumulative_variance_retained'), 3)} of the variance) from "
+                f"{cl['n_phase_i']} Phase I wafers."
+            )
+        lines.append("")
+    d = data["drift"]
+    lines += [
+        f"**Cross-experiment drift** (`{rel}` `drift`): {d['note']}",
+        "",
+        "| from -> to | mean shift (sigma) | PCA-T2 FA | PCA-SPE FA |",
+        "|---|---|---|---|",
+    ]
+    for key, shift in d["mean_shift_in_sigma"].items():
+        fa = d["cross_false_alarm_rate"][key]
+        lines.append(f"| {key} | {_f(shift, 2)} | {_f(fa['PCA-T2'], 2)} | {_f(fa['PCA-SPE'], 2)} |")
+    lines += [
+        "",
+        "Reading the tables (caveats, not results):",
+        "",
+        "- Univariate charts flag a wafer if any of its sensors alarms, on wafers in run order. "
+        "The stationarity lines above show sustained offsets in one or two sensors between "
+        "Phase I and the later normal wafers of each experiment (and trends in some sensors in "
+        "experiment 29): the i.i.d. assumption behind the univariate limits and their "
+        "calibration does not hold, and EWMA/CUSUM, which accumulate a sustained offset, flag "
+        "most normal wafers as well as the faulty ones. Carry-over from an interleaved faulty "
+        "wafer is not the explanation (about one scored normal wafer per experiment follows a "
+        "fault).",
+        "- With fewer Phase I wafers than sensors, the residual covariance used by the classical "
+        "SPE limit is rank-deficient and the limit is far too tight; the calibrated (bootstrap) "
+        "SPE limit is the one to read.",
+        "- 6-9 faulty wafers per experiment: each rate moves in steps of 0.11-0.17, so "
+        "differences of one step are not evidence of a difference between methods.",
+    ]
+    return lines
+
+
 def external_chapter(root: Path) -> list[str]:
     lines = [
         "SECOM is a methodology audit (frozen protocol `docs/secom-protocol.md`); LAM9600 is a "
@@ -548,8 +646,10 @@ def external_chapter(root: Path) -> list[str]:
         p = root / rel
         if not p.exists():
             lines.append(f"**Not run yet - data not obtained.** (`{rel}` absent.)")
-        elif rel.endswith("secom-audit.json"):
+        elif rel.endswith("secom-audit.json") and _has(_load(p), "variants", "trivial"):
             lines += render_secom(_load(p), rel)
+        elif rel.endswith("lam9600-comparison.json") and _has(_load(p), "experiments", "drift"):
+            lines += render_lam9600(_load(p), rel, root)
         else:
             data = _load(p)
             lines.append(f"Evidence file `{rel}` is present. Numeric fields:")

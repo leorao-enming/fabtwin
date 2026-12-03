@@ -9,4 +9,5 @@
 Nothing here is a claim the owner has verified. Before using any item in an interview or on a
 resume: read the relevant code, rerun `make test`, `make validate`, `make cases`, and be able
 to explain the item (and its limits) in your own words. All case numbers are synthetic-data
-results; no SECOM or LAM9600 real-data result exists yet, so none may be quoted.
+results. SECOM and LAM 9600 numbers are real-data results (external validation only); quote
+them only with their JSON path and their caveats (report section 5).

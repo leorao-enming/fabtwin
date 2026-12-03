@@ -185,3 +185,21 @@ def test_limitations_mention_known_caveats() -> None:
     assert "too narrow" in text and "lots as clusters" in text and "design-effect" in text
     assert "not reset at maintenance" in text
     assert "fixed PM slot" in text
+
+
+def test_lam9600_section_numbers_traceable(tmp_path: Path) -> None:
+    src = ROOT / "evidence" / "lam9600-comparison.json"
+    if not src.exists():
+        pytest.skip("LAM9600 evidence not present")
+    _fake_case(tmp_path, "x", "k")
+    (tmp_path / "evidence").mkdir()
+    shutil.copy(src, tmp_path / "evidence" / "lam9600-comparison.json")
+    md = br.build_markdown(tmp_path)
+    data = json.loads(src.read_text())
+    values = [v for _, v in br._flatten_numeric(data)]
+    rows = [ln for ln in md.splitlines() if re.match(r"\| (I-MR|EWMA|CUSUM|PCA-T2|PCA-SPE) \|", ln)]
+    assert len(rows) == 5 * len(data["experiments"])
+    for ln in rows:
+        for num in re.findall(r"\d+\.?\d*", ln.split("|", 2)[2]):
+            assert any(abs(float(num) - v) <= 5e-3 for v in values), (num, ln)
+    assert "never pooled" in md

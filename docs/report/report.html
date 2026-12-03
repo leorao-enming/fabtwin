@@ -193,7 +193,57 @@
 <li><strong>Threshold tuned on the test fold (rf):</strong> F1 0.302 vs 0.234 with the threshold chosen inside the training fold.</li>
 </ul>
 <h3>LAM9600 comparison</h3>
-<p><strong>Not run yet - data not obtained.</strong> (<code>evidence/lam9600-comparison.json</code> absent.)</p>
+<p>Dataset: LAM 9600 metal etch (Wise et al.; Eigenvector Research). Protocol: per experiment: Phase I = first k normal wafers; Phase II = remaining normals + faults; wafer flagged by univariate method if any sensor alarms; rates reported per experiment, never pooled. Frozen config <code>configs/external/lam9600.toml</code> (hash in <code>evidence/lam9600-config.sha256</code>); input file hash in <code>evidence/lam9600-data.sha256</code>.</p>
+<p>Detection = share of faulty wafers flagged; false alarm (FA) = share of held-out normal wafers flagged (a per-wafer rate, not the family-wise rate the calibrated limits target). Source of each row: <code>evidence/lam9600-comparison.json</code> <code>experiments[i].&lt;limits&gt;.methods.&lt;method&gt;</code>.</p>
+<p><strong>Experiment 29</strong> - 34 normal + 9 faulty wafers; Phase I = 17 normal wafers; scored: 9 faulty, 17 normal (one faulty wafer = 0.11 of the detection rate).</p>
+<table>
+<tr><th>method</th><th>detection (classical)</th><th>FA (classical)</th><th>detection (calibrated)</th><th>FA (calibrated)</th></tr>
+<tr><td>I-MR</td><td>1</td><td>1</td><td>1</td><td>0.35</td></tr>
+<tr><td>EWMA</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>CUSUM</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>PCA-T2</td><td>0.56</td><td>0</td><td>0.67</td><td>0</td></tr>
+<tr><td>PCA-SPE</td><td>1</td><td>1</td><td>0.89</td><td>0.12</td></tr>
+</table>
+<p>Stationarity of the normal wafers (<code>evidence/lam9600-comparison.json</code> <code>experiments[i].stationarity</code>): 2 of 19 sensors have Phase II normal means more than 2 Phase I sigmas from Phase I (median shift 0.7 sigma); 7 sensors trend with run order (|corr| &gt; 0.5); median lag-1 autocorrelation 0.24 (white-noise bound about 0.34); 1 of 17 scored normal wafers follow a faulty wafer.</p>
+<p>PCA: 8 components retained (0.903 of the variance) from 17 Phase I wafers.</p>
+<p><strong>Experiment 31</strong> - 37 normal + 6 faulty wafers; Phase I = 18 normal wafers; scored: 6 faulty, 19 normal (one faulty wafer = 0.17 of the detection rate).</p>
+<table>
+<tr><th>method</th><th>detection (classical)</th><th>FA (classical)</th><th>detection (calibrated)</th><th>FA (calibrated)</th></tr>
+<tr><td>I-MR</td><td>1</td><td>0.79</td><td>0.83</td><td>0.26</td></tr>
+<tr><td>EWMA</td><td>1</td><td>0.95</td><td>1</td><td>0.95</td></tr>
+<tr><td>CUSUM</td><td>1</td><td>0.95</td><td>1</td><td>0.95</td></tr>
+<tr><td>PCA-T2</td><td>0.67</td><td>0.05</td><td>0.67</td><td>0.05</td></tr>
+<tr><td>PCA-SPE</td><td>1</td><td>0.95</td><td>1</td><td>0.11</td></tr>
+</table>
+<p>Stationarity of the normal wafers (<code>evidence/lam9600-comparison.json</code> <code>experiments[i].stationarity</code>): 2 of 19 sensors have Phase II normal means more than 2 Phase I sigmas from Phase I (median shift 0.53 sigma); 0 sensors trend with run order (|corr| &gt; 0.5); median lag-1 autocorrelation -0.03 (white-noise bound about 0.33); 1 of 19 scored normal wafers follow a faulty wafer.</p>
+<p>PCA: 9 components retained (0.924 of the variance) from 18 Phase I wafers.</p>
+<p><strong>Experiment 33</strong> - 37 normal + 6 faulty wafers; Phase I = 18 normal wafers; scored: 6 faulty, 19 normal (one faulty wafer = 0.17 of the detection rate).</p>
+<table>
+<tr><th>method</th><th>detection (classical)</th><th>FA (classical)</th><th>detection (calibrated)</th><th>FA (calibrated)</th></tr>
+<tr><td>I-MR</td><td>1</td><td>0.95</td><td>1</td><td>0.74</td></tr>
+<tr><td>EWMA</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>CUSUM</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>PCA-T2</td><td>0.33</td><td>0</td><td>0.5</td><td>0</td></tr>
+<tr><td>PCA-SPE</td><td>1</td><td>1</td><td>1</td><td>0.42</td></tr>
+</table>
+<p>Stationarity of the normal wafers (<code>evidence/lam9600-comparison.json</code> <code>experiments[i].stationarity</code>): 1 of 19 sensors have Phase II normal means more than 2 Phase I sigmas from Phase I (median shift 0.64 sigma); 2 sensors trend with run order (|corr| &gt; 0.5); median lag-1 autocorrelation 0.22 (white-noise bound about 0.33); 1 of 19 scored normal wafers follow a faulty wafer.</p>
+<p>PCA: 8 components retained (0.905 of the variance) from 18 Phase I wafers.</p>
+<p><strong>Cross-experiment drift</strong> (<code>evidence/lam9600-comparison.json</code> <code>drift</code>): mean_shift_in_sigma: mean over sensors of |difference of Phase I means| / pooled within-experiment std. cross_false_alarm_rate: fraction of ALL normal wafers of the second experiment flagged by a classical-limit PCA model fitted on the first experiment's Phase I; values far above alpha show the drift makes a frozen model stale.</p>
+<table>
+<tr><th>from -&gt; to</th><th>mean shift (sigma)</th><th>PCA-T2 FA</th><th>PCA-SPE FA</th></tr>
+<tr><td>29-&gt;31</td><td>4</td><td>1</td><td>1</td></tr>
+<tr><td>29-&gt;33</td><td>11.15</td><td>1</td><td>1</td></tr>
+<tr><td>31-&gt;29</td><td>4</td><td>1</td><td>1</td></tr>
+<tr><td>31-&gt;33</td><td>13.32</td><td>1</td><td>1</td></tr>
+<tr><td>33-&gt;29</td><td>11.15</td><td>1</td><td>1</td></tr>
+<tr><td>33-&gt;31</td><td>13.32</td><td>1</td><td>1</td></tr>
+</table>
+<p>Reading the tables (caveats, not results):</p>
+<ul>
+<li>Univariate charts flag a wafer if any of its sensors alarms, on wafers in run order. The stationarity lines above show sustained offsets in one or two sensors between Phase I and the later normal wafers of each experiment (and trends in some sensors in experiment 29): the i.i.d. assumption behind the univariate limits and their calibration does not hold, and EWMA/CUSUM, which accumulate a sustained offset, flag most normal wafers as well as the faulty ones. Carry-over from an interleaved faulty wafer is not the explanation (about one scored normal wafer per experiment follows a fault).</li>
+<li>With fewer Phase I wafers than sensors, the residual covariance used by the classical SPE limit is rank-deficient and the limit is far too tight; the calibrated (bootstrap) SPE limit is the one to read.</li>
+<li>6-9 faulty wafers per experiment: each rate moves in steps of 0.11-0.17, so differences of one step are not evidence of a difference between methods.</li>
+</ul>
 <h2>6. Limitations and statistical assumptions</h2>
 <p>Assumptions:</p>
 <ul>
@@ -217,9 +267,9 @@
 <h2>7. Provenance</h2>
 <table>
 <tr><th>item</th><th>value</th><th>source</th></tr>
-<tr><td>validation git SHA</td><td><code>326233ea1ba0958720c2e58e18817ffa98090541</code></td><td><code>evidence/validation-summary.json</code> <code>git_sha</code></td></tr>
-<tr><td>validation run id</td><td><code>validate-20261203T055149Z</code></td><td><code>evidence/validation-summary.json</code> <code>run_id</code></td></tr>
-<tr><td>validation timestamp (copied)</td><td>2026-12-03T05:51:49.908164+00:00</td><td><code>evidence/validation-summary.json</code> <code>timestamp_utc</code></td></tr>
+<tr><td>validation git SHA</td><td><code>2d32ddaa59c6f63a295437060d8e770d31676bc8</code></td><td><code>evidence/validation-summary.json</code> <code>git_sha</code></td></tr>
+<tr><td>validation run id</td><td><code>validate-20261203T060501Z</code></td><td><code>evidence/validation-summary.json</code> <code>run_id</code></td></tr>
+<tr><td>validation timestamp (copied)</td><td>2026-12-03T06:05:01.058769+00:00</td><td><code>evidence/validation-summary.json</code> <code>timestamp_utc</code></td></tr>
 <tr><td>validation mandatory checks</td><td>PASS</td><td><code>evidence/validation-summary.json</code> <code>checks</code></td></tr>
 <tr><td>chamber-drift git SHA</td><td><code>6ebda2bfe47e68251852fb25d4149c6cd6a9b7a6</code></td><td><code>cases/chamber-drift/summary.json</code> <code>manifest.git_sha</code></td></tr>
 <tr><td>chamber-drift config hash</td><td><code>sha256:b9cc5c06470f2239d0cbc4b2edc6006457e427c783ce1d97cc79a97769da778a</code></td><td><code>cases/chamber-drift/summary.json</code> <code>config_hash</code></td></tr>

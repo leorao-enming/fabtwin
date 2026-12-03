@@ -290,6 +290,36 @@ def drift_summary(experiments: Sequence[ExperimentData], cfg: Lam9600Config) -> 
     return out
 
 
+def stationarity_diagnostics(e: ExperimentData, cfg: Lam9600Config) -> dict[str, Any]:
+    """Checks of the i.i.d. assumption the univariate limits rest on, from NORMAL wafers only
+    (no fault labels beyond excluding faulty wafers, no detection results). Added 2026-12-03
+    after the first real run to explain the univariate false-alarm rates; they describe the
+    data and change no result."""
+    p1, p2 = split_phase(e.labels, cfg)
+    x1 = e.features[p1]
+    normal_ii = [i for i in p2 if e.labels[i] == 0]
+    x2 = e.features[normal_ii]
+    sd = x1.std(axis=0, ddof=1)
+    ok = sd > 0
+    shift = np.abs(x2.mean(axis=0) - x1.mean(axis=0))[ok] / sd[ok]
+    normals = e.features[e.labels == 0][:, ok]
+    t = np.arange(len(normals))
+    lag1 = [float(np.corrcoef(normals[:-1, j], normals[1:, j])[0, 1]) for j in range(ok.sum())]
+    trend = [abs(float(np.corrcoef(t, normals[:, j])[0, 1])) for j in range(ok.sum())]
+    return {
+        "n_sensors": int(ok.sum()),
+        "phase_ii_normal_shift_sigma_median": float(np.median(shift)),
+        "sensors_shift_over_2_sigma": int((shift > 2).sum()),
+        "lag1_autocorr_median": float(np.median(lag1)),
+        "sensors_abs_time_corr_over_0_5": int(sum(c > 0.5 for c in trend)),
+        "white_noise_bound_95": float(2 / np.sqrt(len(normals))),
+        "phase_ii_normals_right_after_fault": int(
+            sum(1 for i in normal_ii if i > 0 and e.labels[i - 1] == 1)
+        ),
+        "n_phase_ii_normals": len(normal_ii),
+    }
+
+
 def evaluate_all(
     experiments: Sequence[ExperimentData], cfg: Lam9600Config | None = None
 ) -> dict[str, Any]:
@@ -304,6 +334,7 @@ def evaluate_all(
                 "n_faulty": int((e.labels == 1).sum()),
                 "classical": evaluate_experiment(e, cfg, calibrated=False),
                 "calibrated": evaluate_experiment(e, cfg, calibrated=True),
+                "stationarity": stationarity_diagnostics(e, cfg),
             }
         )
     return {

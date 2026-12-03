@@ -19,9 +19,9 @@ generated technical report. All simulator results are on synthetic data.
 - Detection scoring: detection delay, pre-fault false alarms, post-fault alarms, missed events.
 - Three cases, 30 seeds each: chamber drift, tool/chamber comparison, degradation ->
   maintenance -> recovery (`cases/*/summary.json`).
-- External validation pipelines for SECOM (frozen, hash-checked protocol) and LAM9600.
-  TODO: state "run on real data" with results, or "pipelines only; real-data run not
-  performed" (current truth: not run). TODO: if LAM9600 is dropped, say so here.
+- External validation on real public data (2026-12-03): the SECOM methodology audit (frozen,
+  hash-checked protocol) and the LAM 9600 per-experiment comparison of univariate charts vs
+  PCA T2/SPE (config frozen and hashed before the run). Results in report section 5.
 
 ## Reproducibility and supply chain
 
@@ -37,7 +37,7 @@ generated technical report. All simulator results are on synthetic data.
 
 - Synthetic data; normal random effects and i.i.d. lots; calibrated limits assume normality;
   Wilson intervals assume independent trials (wafers within a lot are not).
-- Real data: the SECOM methodology audit only (UCI, frozen protocol). LAM9600 has no real-data result unless its run is completed (see checklist).
+- Real data: only the two external-validation runs (SECOM, LAM 9600); everything else is synthetic.
 - No accounts, database, cloud deployment, streaming, or ML anomaly detection (non-goals).
 
 ## Notes on authorship

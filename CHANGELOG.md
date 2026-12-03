@@ -808,3 +808,30 @@ CI job. No demo video exists, and the SECOM / LAM9600 real-data runs have not be
 
 - `build_report._f` stripped trailing zeros from integers when called with zero decimals
   (`10` printed as `1`); only the new SECOM cost-ratio line used zero decimals. Test added.
+
+## [LAM 9600 run on the real data] - 2026-12-03
+
+### Added
+
+- Converter support for the verified layout of Eigenvector's `MACHINE_Data.mat`
+  (`extract_lamdata`): `LAMDATA.calibration` (108 normal) / `.test` (21 faulty) cell arrays of
+  time x 21 matrices; experiment and run order from the wafer name; the non-sensor columns
+  `Time` and `Step Number` dropped (19 sensors); `lam9600_meta.json` records sensors, fault
+  names and the source hash. The earlier auto-detect path remains as a fallback.
+- The analysis config was frozen and its sha256 committed (`37f8d28`,
+  `evidence/lam9600-config.sha256`) before `scripts/lam9600_compare.py` first ran on the real
+  data. Input hash: `evidence/lam9600-data.sha256`. Raw data not committed.
+- `evidence/lam9600-comparison.json` (tracked) and a dedicated report section: per experiment,
+  classical vs calibrated limits, never pooled. With calibrated limits PCA-SPE detects
+  0.89 / 1.00 / 1.00 of faulty wafers at false-alarm rates 0.12 / 0.11 / 0.42 (experiments
+  29 / 31 / 33); classical SPE limits flag nearly all normal wafers because Phase I has fewer
+  wafers (17-18) than sensors (19); the any-sensor EWMA/CUSUM rule flags 0.95-1.00 of normal
+  wafers. Drift between experiments is 4-13 sigma, so a model must be fitted per experiment.
+- `stationarity_diagnostics` (added after the first run, describes the data and changes no
+  result): 1-2 of 19 sensors per experiment have later normal wafers more than 2 Phase I sigmas
+  from Phase I, which explains the univariate false alarms; carry-over from interleaved faulty
+  wafers does not (about one scored normal wafer per experiment follows a fault). An earlier
+  draft explanation ("within-experiment drift") held for experiment 29 only and was replaced.
+- Report renderers fall back to the generic field table when an evidence file lacks the
+  expected structure. README, release checklist/notes and interview docs updated; one LAM 9600
+  resume-bullet candidate with exact JSON paths.

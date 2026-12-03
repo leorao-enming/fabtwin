@@ -200,3 +200,90 @@ def test_bad_explicit_path_lists_variables(tmp_path):
     _synthetic_mat(mat)
     with pytest.raises(Lam9600LayoutError, match="WAFERS"):
         convert_mat(mat, tmp_path / "o", wafers=["nope"])
+
+
+# ------------------------------------------------------------------ verified LAMDATA layout
+
+
+def _lamdata_mat(path: Path, rng: np.random.Generator) -> None:
+    """A small file with the structure of Eigenvector's MACHINE_Data.mat (verified 2026-12-03):
+    LAMDATA.calibration / .test cell arrays of time x 21 matrices, wafer names that carry the
+    experiment and wafer number, fault names and variable names (Time and Step Number first)."""
+    variables = ["Time", "Step Number"] + [f"S{j}" for j in range(19)]
+
+    def wafer(n: int) -> np.ndarray:
+        t = np.arange(n, dtype=float)
+        step = np.where(t < n // 2, 4.0, 5.0)
+        return np.column_stack([t, step, rng.normal(size=(n, 19)) + 100])
+
+    calib_names = ["l2902.txm", "l2901.txm", "l3101.txm", "l3103.txm"]  # out of run order
+    test_names = ["l2903.txm", "l3102.txm"]
+    cal = np.empty(len(calib_names), dtype=object)
+    for i in range(len(cal)):
+        cal[i] = wafer(10 + i)
+    tst = np.empty(len(test_names), dtype=object)
+    for i in range(len(tst)):
+        tst[i] = wafer(8 + i)
+    savemat(
+        path,
+        {
+            "LAMDATA": {
+                "INFORMATION": "test",
+                "calibration": cal,
+                "calib_names": np.array(calib_names),
+                "test": tst,
+                "test_names": np.array(test_names),
+                "fault_names": np.array(["TCP +50  ", "RF -12   "]),
+                "variables": np.array([v.ljust(14) for v in variables]),
+            }
+        },
+    )
+
+
+def test_lamdata_layout_converts_in_run_order(tmp_path):
+    import json
+
+    from fabtwin.external.lam9600 import convert_mat
+
+    mat = tmp_path / "MACHINE_Data.mat"
+    _lamdata_mat(mat, np.random.default_rng(0))
+    written = convert_mat(mat, tmp_path / "out")
+    assert sorted(written) == [29, 31]
+    meta = json.loads((tmp_path / "out" / "lam9600_meta.json").read_text())
+    assert meta["dropped_columns"] == ["Time", "Step Number"]
+    assert len(meta["sensors"]) == 19 and "Time" not in meta["sensors"].values()
+    ids = [w["id"] for w in meta["wafers"]]
+    assert ids == ["l2901", "l2902", "l2903", "l3101", "l3102", "l3103"]  # sorted by run order
+    faults = {w["id"]: w["fault"] for w in meta["wafers"]}
+    assert faults["l2903"] == "TCP +50" and faults["l3102"] == "RF -12" and faults["l2901"] is None
+    header = (tmp_path / "out" / "lam9600_exp29.csv").read_text().splitlines()[0].split(",")
+    assert len(header) == 3 + 19
+
+
+def test_lamdata_bad_wafer_name_rejected(tmp_path):
+    from scipy.io import loadmat
+
+    from fabtwin.external.lam9600 import Lam9600LayoutError, extract_lamdata
+
+    mat = tmp_path / "m.mat"
+    _lamdata_mat(mat, np.random.default_rng(1))
+    m = loadmat(str(mat), squeeze_me=True, struct_as_record=False)
+    m["LAMDATA"].calib_names = np.array(["bad.txm", "l2901.txm", "l3101.txm", "l3103.txm"])
+    with pytest.raises(Lam9600LayoutError, match="unexpected wafer name"):
+        extract_lamdata(m)
+
+
+def test_stationarity_diagnostics_flag_a_level_shift(experiments):
+    from fabtwin.external.lam9600 import split_phase, stationarity_diagnostics
+
+    e = experiments[0]
+    cfg = load_config()
+    base = stationarity_diagnostics(e, cfg)
+    p1, p2 = split_phase(e.labels, cfg)
+    shifted = e.features.copy()
+    for i in p2:
+        if e.labels[i] == 0:
+            shifted[i, 0] += 10 * e.features[p1, 0].std(ddof=1)
+    moved = stationarity_diagnostics(replace(e, features=shifted), cfg)
+    assert moved["sensors_shift_over_2_sigma"] == base["sensors_shift_over_2_sigma"] + 1
+    assert 0 <= base["phase_ii_normals_right_after_fault"] <= base["n_phase_ii_normals"]

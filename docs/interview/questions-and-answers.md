@@ -87,8 +87,10 @@ in a fab".
 
 **12. What would you do differently with real data?** Check normality and autocorrelation
 first, use time-ordered splits, handle missing data and sensor drift, and validate limits on
-held-out periods. The SECOM audit (run on the real UCI data under a frozen protocol) is a first step; the
-LAM9600 pipeline has not been run on real data.
+held-out periods. The SECOM audit and the LAM 9600 comparison (both on real data, settings frozen first)
+are a first step - and LAM 9600 already shows why: the univariate limits assume i.i.d. wafers,
+the real sensors have sustained offsets within an experiment, and the any-sensor EWMA/CUSUM
+rule then flags most normal wafers.
 
 **13. Did you write this yourself?** Be honest: an AI assistant wrote most of the
 implementation; you directed the scope, reviewed it, and (to the extent you have) verified it.

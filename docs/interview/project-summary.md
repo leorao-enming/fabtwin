@@ -39,9 +39,8 @@ common evaluation mistakes on imbalanced fab data.
 3. Degradation then maintenance: alarm lead time before a counterfactual yield breach, and
    recovery visible in Ppk/DPPM, not just in an alarm.
 
-**What is not done.** The LAM9600 pipeline is ready but its real data has not been run. No
-demo video yet. No `v1.0.0` tag. (Done since: SECOM audit run on the real data; Docker image
-built and smoke-tested in CI.)
+**What is not done.** No demo video yet. No `v1.0.0` tag. (Done since: SECOM audit and
+LAM 9600 comparison run on the real data; Docker image built and smoke-tested in CI.)
 
 **Limits to state out loud.** Synthetic data; normal/i.i.d. assumptions; calibrated limits
 assume normality; Wilson intervals assume independent trials (wafer yield uses a

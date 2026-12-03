@@ -5,7 +5,8 @@ code, rerun the commands, and be able to explain each bullet in your own words (
 synthetic data) before using it. Every number below is copied exactly from a frozen
 `summary.json` produced by `make cases` (30 seeds, 2000-2029, synthetic simulator data); the
 JSON path is given so you can verify it. Rounded values in a bullet are marked and the exact
-value is listed. Do not add LAM9600 numbers: no real-data run exists. SECOM numbers come from
+value is listed. LAM 9600 numbers come from `evidence/lam9600-comparison.json` (`E` = its
+`"experiments"` list; per experiment, never pooled). SECOM numbers come from
 `evidence/secom-audit.json` (`V` = its `"variants"` key) and are cross-validation means over 25
 folds of the real UCI data, not simulator results.
 
@@ -58,6 +59,16 @@ Paths are relative to the repo root. `S` = the top-level `"summary"` key of the 
    - `V["wrong_accuracy"]["rf"]["summary"]["accuracy"]["mean"]` = 0.933632; `...["recall"]["mean"]` = 0.0
    - `V["correct_select"]["logreg"]["summary"]["pr_auc"]["mean"]` = 0.169526; `V["wrong_leak_select"]["logreg"]["summary"]["pr_auc"]["mean"]` = 0.20126
    - Real data, but say it is a methodology audit, not a deployed model; the honest result is weak (F1 0.23).
+
+7. Compared univariate SPC with PCA T2/SPE on the real LAM 9600 etch data, per experiment
+   (never pooled; settings frozen before the run): with calibrated limits, SPE flagged
+   0.89 / 1.00 / 1.00 of faulty wafers at false-alarm rates 0.12 / 0.11 / 0.42
+   (experiments 29 / 31 / 33), while an any-sensor EWMA rule flagged 1.00 / 0.95 / 1.00 of normal
+   wafers - traced to sustained sensor offsets that break the i.i.d. assumption.
+   - `evidence/lam9600-comparison.json` `E[0]["calibrated"]["methods"]["PCA-SPE"]["detection_rate"]` = 0.888889; `E[0]["calibrated"]["methods"]["PCA-SPE"]["false_alarm_rate"]` = 0.117647; `E[0]["calibrated"]["methods"]["EWMA"]["false_alarm_rate"]` = 1.0
+   - `evidence/lam9600-comparison.json` `E[1]["calibrated"]["methods"]["PCA-SPE"]["detection_rate"]` = 1.0; `E[1]["calibrated"]["methods"]["PCA-SPE"]["false_alarm_rate"]` = 0.105263; `E[1]["calibrated"]["methods"]["EWMA"]["false_alarm_rate"]` = 0.947368
+   - `evidence/lam9600-comparison.json` `E[2]["calibrated"]["methods"]["PCA-SPE"]["detection_rate"]` = 1.0; `E[2]["calibrated"]["methods"]["PCA-SPE"]["false_alarm_rate"]` = 0.421053; `E[2]["calibrated"]["methods"]["EWMA"]["false_alarm_rate"]` = 1.0
+   - Real data, but only 6-9 faulty wafers per experiment: one wafer moves a detection rate by 0.11-0.17.
 
 ## Non-numeric bullets (no number to verify)
 
