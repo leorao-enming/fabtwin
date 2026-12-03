@@ -1,0 +1,675 @@
+{
+  "case": {
+    "name": "chamber-drift",
+    "kind": "detection_comparison",
+    "title": "Case 1 - Chamber drift",
+    "question": "Among methods that are all valid for a single time-series metric, how much does the choice of method change how fast a slow drift gets caught, and at what false-alarm cost?"
+  },
+  "config_path": "configs/cases/case1_chamber_drift.toml",
+  "config_hash": "sha256:b9cc5c06470f2239d0cbc4b2edc6006457e427c783ce1d97cc79a97769da778a",
+  "config": {
+    "case": {
+      "name": "chamber-drift",
+      "kind": "detection_comparison",
+      "title": "Case 1 - Chamber drift",
+      "question": "Among methods that are all valid for a single time-series metric, how much does the choice of method change how fast a slow drift gets caught, and at what false-alarm cost?"
+    },
+    "seeds": {
+      "canonical": 42,
+      "summary_start": 2000,
+      "summary_count": 30
+    },
+    "simulation": {
+      "start_time": "2026-01-05T00:00:00",
+      "recipe": {
+        "recipe_id": "OX-ETCH-01",
+        "rf_power_w": 600.0,
+        "pressure_mtorr": 20.0,
+        "gas_flow_sccm": 100.0,
+        "etch_time_s": 60.0
+      },
+      "tool_chambers": [
+        {
+          "tool_id": "ETCH-01",
+          "chamber_id": "CH-A",
+          "depth_offset_sigma_nm": 15.0,
+          "cd_bias_offset_sigma_nm": 3.0,
+          "process_sigma_multiplier": 1.0
+        },
+        {
+          "tool_id": "ETCH-01",
+          "chamber_id": "CH-B",
+          "depth_offset_sigma_nm": 15.0,
+          "cd_bias_offset_sigma_nm": 3.0,
+          "process_sigma_multiplier": 1.0
+        }
+      ],
+      "hierarchy": {
+        "lot_size_wafers": 25,
+        "sites_per_wafer": 5,
+        "n_lots": 60,
+        "lot_interval_minutes": 60.0
+      },
+      "random_effects": {
+        "lot_sigma_nm": 5.0,
+        "wafer_sigma_nm": 3.0,
+        "site_noise_sigma_nm": 2.0,
+        "cd_bias_lot_sigma_nm": 1.0,
+        "cd_bias_wafer_sigma_nm": 0.5,
+        "cd_bias_noise_sigma_nm": 0.5,
+        "defect_count_base_rate": 2.0
+      },
+      "faults": [
+        {
+          "event_id": "CASE1-DRIFT-A",
+          "fault_type": "linear_drift",
+          "onset": "2026-01-06T06:00:00",
+          "duration_s": null,
+          "affected_scope": {
+            "tool_id": "ETCH-01",
+            "chamber_id": "CH-A",
+            "metric": "etch_depth"
+          },
+          "magnitude": 0.5,
+          "recovery_action": null
+        }
+      ]
+    },
+    "analysis": {
+      "metric": "etch_depth",
+      "faulted_tool_id": "ETCH-01",
+      "faulted_chamber_id": "CH-A",
+      "sibling_chamber_id": "CH-B",
+      "phase_i_n_lots": 20,
+      "false_alarm_target": 0.05,
+      "limit_types": [
+        "classical",
+        "calibrated"
+      ],
+      "chance_window_h": 2.0,
+      "methods": {
+        "I-MR": {},
+        "EWMA": {
+          "lam": 0.3,
+          "l_factor": 3.0
+        },
+        "CUSUM": {
+          "k_sigma": 0.5,
+          "h_sigma": 5.0
+        }
+      }
+    }
+  },
+  "summary": {
+    "I-MR": {
+      "classical": {
+        "n_seeds": 30,
+        "detection": {
+          "count": 26,
+          "n": 30,
+          "rate": 0.866667,
+          "ci95": [
+            0.703187,
+            0.946903
+          ]
+        },
+        "detection_delay_h": {
+          "median": 18.5,
+          "q25": 12.5,
+          "q75": 21.75,
+          "iqr": 9.25,
+          "p2_5": 0.625,
+          "p97_5": 27.0,
+          "min": 0.0,
+          "max": 27.0,
+          "mean": 16.884615
+        },
+        "detections_within_chance_window": 2,
+        "chance_window_h": 2.0,
+        "faulted_pre_fault_false_alarm": {
+          "count": 2,
+          "n": 30,
+          "rate": 0.066667,
+          "ci95": [
+            0.018477,
+            0.213235
+          ]
+        },
+        "faulted_pre_fault_false_alarms_mean": 0.133333,
+        "sibling_false_alarm": {
+          "count": 6,
+          "n": 30,
+          "rate": 0.2,
+          "ci95": [
+            0.095051,
+            0.373057
+          ]
+        },
+        "sibling_alarm_count_mean": 0.366667,
+        "limit_multiplier": null
+      },
+      "calibrated": {
+        "n_seeds": 30,
+        "detection": {
+          "count": 15,
+          "n": 30,
+          "rate": 0.5,
+          "ci95": [
+            0.331541,
+            0.668459
+          ]
+        },
+        "detection_delay_h": {
+          "median": 24.0,
+          "q25": 21.0,
+          "q75": 26.5,
+          "iqr": 5.5,
+          "p2_5": 0.7,
+          "p97_5": 28.65,
+          "min": 0.0,
+          "max": 29.0,
+          "mean": 21.2
+        },
+        "detections_within_chance_window": 2,
+        "chance_window_h": 2.0,
+        "faulted_pre_fault_false_alarm": {
+          "count": 1,
+          "n": 30,
+          "rate": 0.033333,
+          "ci95": [
+            0.005909,
+            0.166704
+          ]
+        },
+        "faulted_pre_fault_false_alarms_mean": 0.033333,
+        "sibling_false_alarm": {
+          "count": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.113513
+          ]
+        },
+        "sibling_alarm_count_mean": 0.0,
+        "limit_multiplier": 3.969749,
+        "calibration_check": {
+          "target": 0.05,
+          "target_inside_sibling_ci95": true
+        }
+      }
+    },
+    "EWMA": {
+      "classical": {
+        "n_seeds": 30,
+        "detection": {
+          "count": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.886487,
+            1.0
+          ]
+        },
+        "detection_delay_h": {
+          "median": 15.0,
+          "q25": 8.25,
+          "q75": 17.75,
+          "iqr": 9.5,
+          "p2_5": 3.625,
+          "p97_5": 22.275,
+          "min": 0.0,
+          "max": 23.0,
+          "mean": 13.3
+        },
+        "detections_within_chance_window": 1,
+        "chance_window_h": 2.0,
+        "faulted_pre_fault_false_alarm": {
+          "count": 2,
+          "n": 30,
+          "rate": 0.066667,
+          "ci95": [
+            0.018477,
+            0.213235
+          ]
+        },
+        "faulted_pre_fault_false_alarms_mean": 0.1,
+        "sibling_false_alarm": {
+          "count": 5,
+          "n": 30,
+          "rate": 0.166667,
+          "ci95": [
+            0.073365,
+            0.335644
+          ]
+        },
+        "sibling_alarm_count_mean": 0.566667,
+        "limit_multiplier": null
+      },
+      "calibrated": {
+        "n_seeds": 30,
+        "detection": {
+          "count": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.886487,
+            1.0
+          ]
+        },
+        "detection_delay_h": {
+          "median": 18.5,
+          "q25": 16.0,
+          "q75": 20.0,
+          "iqr": 4.0,
+          "p2_5": 10.45,
+          "p97_5": 27.55,
+          "min": 9.0,
+          "max": 29.0,
+          "mean": 18.433333
+        },
+        "detections_within_chance_window": 0,
+        "chance_window_h": 2.0,
+        "faulted_pre_fault_false_alarm": {
+          "count": 1,
+          "n": 30,
+          "rate": 0.033333,
+          "ci95": [
+            0.005909,
+            0.166704
+          ]
+        },
+        "faulted_pre_fault_false_alarms_mean": 0.033333,
+        "sibling_false_alarm": {
+          "count": 1,
+          "n": 30,
+          "rate": 0.033333,
+          "ci95": [
+            0.005909,
+            0.166704
+          ]
+        },
+        "sibling_alarm_count_mean": 0.066667,
+        "limit_multiplier": 4.099947,
+        "calibration_check": {
+          "target": 0.05,
+          "target_inside_sibling_ci95": true
+        }
+      }
+    },
+    "CUSUM": {
+      "classical": {
+        "n_seeds": 30,
+        "detection": {
+          "count": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.886487,
+            1.0
+          ]
+        },
+        "detection_delay_h": {
+          "median": 14.0,
+          "q25": 11.0,
+          "q75": 17.0,
+          "iqr": 6.0,
+          "p2_5": 3.9,
+          "p97_5": 20.55,
+          "min": 1.0,
+          "max": 22.0,
+          "mean": 13.633333
+        },
+        "detections_within_chance_window": 1,
+        "chance_window_h": 2.0,
+        "faulted_pre_fault_false_alarm": {
+          "count": 2,
+          "n": 30,
+          "rate": 0.066667,
+          "ci95": [
+            0.018477,
+            0.213235
+          ]
+        },
+        "faulted_pre_fault_false_alarms_mean": 0.233333,
+        "sibling_false_alarm": {
+          "count": 6,
+          "n": 30,
+          "rate": 0.2,
+          "ci95": [
+            0.095051,
+            0.373057
+          ]
+        },
+        "sibling_alarm_count_mean": 2.333333,
+        "limit_multiplier": null
+      },
+      "calibrated": {
+        "n_seeds": 30,
+        "detection": {
+          "count": 30,
+          "n": 30,
+          "rate": 1.0,
+          "ci95": [
+            0.886487,
+            1.0
+          ]
+        },
+        "detection_delay_h": {
+          "median": 19.0,
+          "q25": 16.0,
+          "q75": 21.0,
+          "iqr": 5.0,
+          "p2_5": 10.725,
+          "p97_5": 25.0,
+          "min": 10.0,
+          "max": 25.0,
+          "mean": 18.566667
+        },
+        "detections_within_chance_window": 0,
+        "chance_window_h": 2.0,
+        "faulted_pre_fault_false_alarm": {
+          "count": 0,
+          "n": 30,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.113513
+          ]
+        },
+        "faulted_pre_fault_false_alarms_mean": 0.0,
+        "sibling_false_alarm": {
+          "count": 2,
+          "n": 30,
+          "rate": 0.066667,
+          "ci95": [
+            0.018477,
+            0.213235
+          ]
+        },
+        "sibling_alarm_count_mean": 1.2,
+        "limit_multiplier": 10.050628,
+        "calibration_check": {
+          "target": 0.05,
+          "target_inside_sibling_ci95": true
+        }
+      }
+    }
+  },
+  "canonical": {
+    "seed": 42,
+    "kpis": [
+      {
+        "role": "canonical",
+        "seed": 42,
+        "method": "I-MR",
+        "limit_type": "classical",
+        "detected": false,
+        "detection_delay_h": null,
+        "first_alarm_timestamp": null,
+        "pre_fault_false_alarms": 0,
+        "post_fault_alarms": 0,
+        "faulted_alarm_count": 0,
+        "sibling_any_alarm": false,
+        "sibling_alarm_count": 0,
+        "limit_multiplier": null,
+        "n_phase_i": 20,
+        "n_phase_ii": 40
+      },
+      {
+        "role": "canonical",
+        "seed": 42,
+        "method": "I-MR",
+        "limit_type": "calibrated",
+        "detected": false,
+        "detection_delay_h": null,
+        "first_alarm_timestamp": null,
+        "pre_fault_false_alarms": 0,
+        "post_fault_alarms": 0,
+        "faulted_alarm_count": 0,
+        "sibling_any_alarm": false,
+        "sibling_alarm_count": 0,
+        "limit_multiplier": 3.969749,
+        "n_phase_i": 20,
+        "n_phase_ii": 40
+      },
+      {
+        "role": "canonical",
+        "seed": 42,
+        "method": "EWMA",
+        "limit_type": "classical",
+        "detected": true,
+        "detection_delay_h": 18.0,
+        "first_alarm_timestamp": "2026-01-07T00:00:00",
+        "pre_fault_false_alarms": 0,
+        "post_fault_alarms": 0,
+        "faulted_alarm_count": 12,
+        "sibling_any_alarm": false,
+        "sibling_alarm_count": 0,
+        "limit_multiplier": null,
+        "n_phase_i": 20,
+        "n_phase_ii": 40
+      },
+      {
+        "role": "canonical",
+        "seed": 42,
+        "method": "EWMA",
+        "limit_type": "calibrated",
+        "detected": true,
+        "detection_delay_h": 21.0,
+        "first_alarm_timestamp": "2026-01-07T03:00:00",
+        "pre_fault_false_alarms": 0,
+        "post_fault_alarms": 0,
+        "faulted_alarm_count": 8,
+        "sibling_any_alarm": false,
+        "sibling_alarm_count": 0,
+        "limit_multiplier": 4.099947,
+        "n_phase_i": 20,
+        "n_phase_ii": 40
+      },
+      {
+        "role": "canonical",
+        "seed": 42,
+        "method": "CUSUM",
+        "limit_type": "classical",
+        "detected": true,
+        "detection_delay_h": 18.0,
+        "first_alarm_timestamp": "2026-01-07T00:00:00",
+        "pre_fault_false_alarms": 0,
+        "post_fault_alarms": 0,
+        "faulted_alarm_count": 12,
+        "sibling_any_alarm": false,
+        "sibling_alarm_count": 0,
+        "limit_multiplier": null,
+        "n_phase_i": 20,
+        "n_phase_ii": 40
+      },
+      {
+        "role": "canonical",
+        "seed": 42,
+        "method": "CUSUM",
+        "limit_type": "calibrated",
+        "detected": true,
+        "detection_delay_h": 23.0,
+        "first_alarm_timestamp": "2026-01-07T05:00:00",
+        "pre_fault_false_alarms": 0,
+        "post_fault_alarms": 0,
+        "faulted_alarm_count": 7,
+        "sibling_any_alarm": false,
+        "sibling_alarm_count": 0,
+        "limit_multiplier": 10.050628,
+        "n_phase_i": 20,
+        "n_phase_ii": 40
+      }
+    ]
+  },
+  "manifest": {
+    "run_id": "chamber-drift-20261122T012911Z-summary-9230a61e",
+    "case_name": "chamber-drift",
+    "timestamp_utc": "2026-11-22T01:29:11+00:00",
+    "git_sha": "6ebda2bfe47e68251852fb25d4149c6cd6a9b7a6",
+    "app_version": "0.0.0",
+    "dependency_lock_hash": "sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a",
+    "config_hash": "sha256:b9cc5c06470f2239d0cbc4b2edc6006457e427c783ce1d97cc79a97769da778a",
+    "random_seed": null,
+    "seeds": {
+      "canonical": 42,
+      "summary": [
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026,
+        2027,
+        2028,
+        2029
+      ]
+    },
+    "wall_time_s": 5.771,
+    "warnings": [],
+    "kpis": {
+      "I-MR/classical": {
+        "detection_rate": 0.866667,
+        "detection_delay_median_h": 18.5,
+        "detection_delay_iqr_h": [
+          12.5,
+          21.75
+        ],
+        "sibling_false_alarm_rate": 0.2,
+        "faulted_pre_fault_false_alarm_rate": 0.066667
+      },
+      "I-MR/calibrated": {
+        "detection_rate": 0.5,
+        "detection_delay_median_h": 24.0,
+        "detection_delay_iqr_h": [
+          21.0,
+          26.5
+        ],
+        "sibling_false_alarm_rate": 0.0,
+        "faulted_pre_fault_false_alarm_rate": 0.033333
+      },
+      "EWMA/classical": {
+        "detection_rate": 1.0,
+        "detection_delay_median_h": 15.0,
+        "detection_delay_iqr_h": [
+          8.25,
+          17.75
+        ],
+        "sibling_false_alarm_rate": 0.166667,
+        "faulted_pre_fault_false_alarm_rate": 0.066667
+      },
+      "EWMA/calibrated": {
+        "detection_rate": 1.0,
+        "detection_delay_median_h": 18.5,
+        "detection_delay_iqr_h": [
+          16.0,
+          20.0
+        ],
+        "sibling_false_alarm_rate": 0.033333,
+        "faulted_pre_fault_false_alarm_rate": 0.033333
+      },
+      "CUSUM/classical": {
+        "detection_rate": 1.0,
+        "detection_delay_median_h": 14.0,
+        "detection_delay_iqr_h": [
+          11.0,
+          17.0
+        ],
+        "sibling_false_alarm_rate": 0.2,
+        "faulted_pre_fault_false_alarm_rate": 0.066667
+      },
+      "CUSUM/calibrated": {
+        "detection_rate": 1.0,
+        "detection_delay_median_h": 19.0,
+        "detection_delay_iqr_h": [
+          16.0,
+          21.0
+        ],
+        "sibling_false_alarm_rate": 0.066667,
+        "faulted_pre_fault_false_alarm_rate": 0.0
+      }
+    },
+    "seeds_summary": {
+      "n_seeds": 30,
+      "seed_list_hash": "sha256:fd3bb6a908d74441fb8763e25a08ed448d1fdc50e61b4db7fea8014bd2fa3ef2"
+    }
+  },
+  "canonical_manifest": {
+    "run_id": "chamber-drift-20261122T012911Z-canonical-ac8ce91a",
+    "case_name": "chamber-drift",
+    "timestamp_utc": "2026-11-22T01:29:11+00:00",
+    "git_sha": "6ebda2bfe47e68251852fb25d4149c6cd6a9b7a6",
+    "app_version": "0.0.0",
+    "dependency_lock_hash": "sha256:daaed39643fb1d404ef0cfe282b6974adc7891ea517c7ac7a243e1bad231542a",
+    "config_hash": "sha256:b9cc5c06470f2239d0cbc4b2edc6006457e427c783ce1d97cc79a97769da778a",
+    "random_seed": 42,
+    "seeds": {
+      "canonical": 42,
+      "summary": []
+    },
+    "wall_time_s": 5.771,
+    "warnings": [
+      "single canonical seed: a demo artifact, not a citable result"
+    ],
+    "kpis": {
+      "I-MR/classical": {
+        "detected": false,
+        "detection_delay_h": null,
+        "pre_fault_false_alarms": 0,
+        "sibling_alarm_count": 0
+      },
+      "I-MR/calibrated": {
+        "detected": false,
+        "detection_delay_h": null,
+        "pre_fault_false_alarms": 0,
+        "sibling_alarm_count": 0
+      },
+      "EWMA/classical": {
+        "detected": true,
+        "detection_delay_h": 18.0,
+        "pre_fault_false_alarms": 0,
+        "sibling_alarm_count": 0
+      },
+      "EWMA/calibrated": {
+        "detected": true,
+        "detection_delay_h": 21.0,
+        "pre_fault_false_alarms": 0,
+        "sibling_alarm_count": 0
+      },
+      "CUSUM/classical": {
+        "detected": true,
+        "detection_delay_h": 18.0,
+        "pre_fault_false_alarms": 0,
+        "sibling_alarm_count": 0
+      },
+      "CUSUM/calibrated": {
+        "detected": true,
+        "detection_delay_h": 23.0,
+        "pre_fault_false_alarms": 0,
+        "sibling_alarm_count": 0
+      }
+    }
+  }
+}

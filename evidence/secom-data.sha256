@@ -1,0 +1,4 @@
+# SECOM input files used for evidence/secom-audit.json (2026-12-03). Raw data is not committed.
+# Source: UCI Machine Learning Repository, SECOM dataset (downloaded by the project owner).
+20f0e7ee434f7dcbae0eea9ffff009a2b57f42d6b0dc9a5bd4f00782c0a3374c  secom.data
+126884cf453705c9e61a903fe906f0665a3b45ce3639e621edc5c93c89627e03  secom_labels.data

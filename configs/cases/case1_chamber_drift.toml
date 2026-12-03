@@ -1,0 +1,108 @@
+# Case 1 - Chamber drift (design locked in docs/case-studies.md).
+#
+# Frozen input for `make cases` (scripts/reproduce_cases.py -> fabtwin.cases.run_case).
+# Every number in cases/chamber-drift/ is rebuilt from this file; change it only on purpose,
+# because its sha256 (config_hash) is recorded in every manifest.
+#
+# Timestamps are naive TOML local datetimes and are read as UTC, like the rest of FabTwin.
+
+[case]
+name = "chamber-drift"
+kind = "detection_comparison"
+title = "Case 1 - Chamber drift"
+question = """Among methods that are all valid for a single time-series metric, how much does \
+the choice of method change how fast a slow drift gets caught, and at what false-alarm cost?"""
+
+# Seed policy (docs/case-studies.md, Overview 4.4). The canonical seed is the demo run used
+# for the figures and is NOT one of the 30 summary seeds. The summary seeds 2000-2029 are also
+# disjoint from the seeds 1000-1029 used to choose the drift rate below, so the citable
+# statistics are not computed on the runs that were looked at while tuning.
+[seeds]
+canonical = 42
+summary_start = 2000
+summary_count = 30
+
+[simulation]
+start_time = 2026-01-05T00:00:00
+
+[simulation.recipe]
+recipe_id = "OX-ETCH-01"
+rf_power_w = 600.0
+pressure_mtorr = 20.0
+gas_flow_sccm = 100.0
+etch_time_s = 60.0
+
+# One tool, two chambers. CH-A drifts; CH-B is the fault-free sibling (implicit control).
+# Default chamber offset sigmas (15 nm depth, 3 nm cd_bias): drawn once per run, so each
+# chamber sits at its own level and Phase I estimates it per chamber.
+[[simulation.tool_chambers]]
+tool_id = "ETCH-01"
+chamber_id = "CH-A"
+
+[[simulation.tool_chambers]]
+tool_id = "ETCH-01"
+chamber_id = "CH-B"
+
+# 60 lots per chamber, one lot per hour: 60 h of production.
+# Phase I = lots 0-19 (hours 0-19), Phase II = lots 20-59 (40 lots).
+[simulation.hierarchy]
+lot_size_wafers = 25
+sites_per_wafer = 5
+n_lots = 60
+lot_interval_minutes = 60.0
+
+# Data-dictionary defaults. Lot-mean etch_depth sigma is about 5 nm around ~1200 nm
+# (lot effect 5 nm dominates; wafer/site noise averages down over 125 readings per lot).
+[simulation.random_effects]
+lot_sigma_nm = 5.0
+wafer_sigma_nm = 3.0
+site_noise_sigma_nm = 2.0
+cd_bias_lot_sigma_nm = 1.0
+cd_bias_wafer_sigma_nm = 0.5
+cd_bias_noise_sigma_nm = 0.5
+defect_count_base_rate = 2.0
+
+# The fault: +0.5 nm/h linear etch_depth drift on CH-A from hour 30 (lot 30), ongoing.
+# Why these values (chosen once, after a 30-seed inspection of a draft of this config on
+# seeds 1000-1029 at 0.25 / 0.5 / 1.0 nm/h, classical and calibrated limits):
+# - 0.5 nm/h is 0.1 lot-mean sigma per hour, i.e. 15 nm (~1.2 % of depth, 3 sigma) by the
+#   end of the run: the slow chamber-wall/seasoning drift a monitoring system is meant to
+#   catch before it becomes a step change.
+# - At 1.0 nm/h every method detects every run within ~8-15 h, so the method choice barely
+#   matters; at 0.25 nm/h I-MR misses most runs. 0.5 nm/h separates the methods without
+#   making any of them trivially fail.
+# - Onset at hour 30 leaves 10 fault-free Phase II lots on CH-A, so pre-fault false alarms
+#   on the drifting chamber are measurable, and 30 faulty lots to detect in.
+[[simulation.faults]]
+event_id = "CASE1-DRIFT-A"
+fault_type = "linear_drift"
+onset = 2026-01-06T06:00:00
+tool_id = "ETCH-01"
+chamber_id = "CH-A"
+metric = "etch_depth"
+magnitude = 0.5
+
+[analysis]
+metric = "etch_depth"
+faulted_tool_id = "ETCH-01"
+faulted_chamber_id = "CH-A"
+sibling_chamber_id = "CH-B"
+phase_i_n_lots = 20
+# ADR 0003: calibrated limits target P(>= 1 false alarm over the 40-lot Phase II) = 5 %.
+# Both limit types are reported side by side; neither is hidden.
+false_alarm_target = 0.05
+limit_types = ["classical", "calibrated"]
+# A detection <= 2 h after onset happens when the drift has added <= 1 nm (0.2 lot-mean
+# sigma): almost surely a chance alarm that detection.py's window credits as a detection.
+# Still counted as detected; the summary reports how many there were.
+chance_window_h = 2.0
+
+[analysis.methods.I-MR]
+
+[analysis.methods.EWMA]
+lam = 0.3
+l_factor = 3.0
+
+[analysis.methods.CUSUM]
+k_sigma = 0.5
+h_sigma = 5.0

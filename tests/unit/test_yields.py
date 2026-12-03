@@ -7,6 +7,7 @@ implementation.
 
 from datetime import datetime, timedelta
 
+import numpy as np
 import pandas as pd
 import pytest
 from pydantic import ValidationError
@@ -24,6 +25,8 @@ from fabtwin.yields import (
     DPPMConfig,
     SpecLimit,
     YieldConfig,
+    anova_icc,
+    cluster_wilson_interval,
     compute_dppm,
     evaluate_yield,
     wilson_interval,
@@ -190,6 +193,83 @@ def test_wilson_interval_rejects_bad_input():
         wilson_interval(1, 0)
     with pytest.raises(ValueError):
         wilson_interval(11, 10)
+
+
+# --------------------------------------------------------------- cluster-aware interval
+
+
+def test_anova_icc_known_value():
+    # clusters (2 of 4) and (4 of 4): N = 8, k = 2, sum y = 6, sum y^2/m = 1 + 4 = 5
+    # MSB = (5 - 36/8) / 1 = 0.5; MSW = (6 - 5) / 6 = 1/6; n0 = (8 - 32/8) / 1 = 4
+    # ICC = (0.5 - 1/6) / (0.5 + 3 * 1/6) = 1/3
+    assert anova_icc([2, 4], [4, 4]) == pytest.approx(1 / 3)
+
+
+def test_anova_icc_degenerate_cases():
+    assert anova_icc([5, 5, 5], [10, 10, 10]) == 0.0  # less spread than binomial: clipped
+    assert anova_icc([10, 10], [10, 10]) == 0.0  # p = 1: no variation at all
+    assert anova_icc([1, 0, 1], [1, 1, 1]) == 0.0  # one unit per cluster
+    assert anova_icc([3], [10]) == 1.0  # one cluster: conservative
+    assert anova_icc([0, 10, 10], [10, 10, 10]) == pytest.approx(1.0)  # all-or-nothing
+    with pytest.raises(ValueError):
+        anova_icc([11], [10])
+    with pytest.raises(ValueError):
+        anova_icc([1, 2], [3])
+
+
+def test_cluster_interval_equals_wilson_without_clustering():
+    # every lot has exactly 9 of 10 passing: no between-lot spread, ICC clipped to 0
+    r = cluster_wilson_interval([9] * 20, [10] * 20)
+    assert r.icc == 0.0 and r.design_effect == 1.0 and r.n_effective == 200
+    assert (r.lo, r.hi) == pytest.approx(wilson_interval(180, 200))
+    assert (r.wilson_lo, r.wilson_hi) == pytest.approx(wilson_interval(180, 200))
+
+
+def test_cluster_interval_matches_wilson_for_independent_wafers():
+    rng = np.random.default_rng(1)
+    widths = []
+    for _ in range(200):
+        y = rng.binomial(25, 0.9, size=50)
+        r = cluster_wilson_interval(y.tolist(), [25] * 50)
+        widths.append((r.hi - r.lo) / (r.wilson_hi - r.wilson_lo))
+    # the estimated ICC is noise around 0, so on average the interval is Wilson's
+    assert 1.0 <= float(np.median(widths)) < 1.1
+
+
+def test_cluster_interval_all_or_nothing_lots_is_the_lot_level_interval():
+    # 10 lots of 25 wafers, 8 lots pass entirely and 2 fail entirely
+    r = cluster_wilson_interval([25] * 8 + [0] * 2, [25] * 10)
+    assert r.icc == pytest.approx(1.0)
+    assert r.design_effect == pytest.approx(25.0)
+    assert r.n_effective == pytest.approx(10.0)
+    assert (r.lo, r.hi) == pytest.approx(wilson_interval(8, 10))
+    assert (r.hi - r.lo) > 4 * (r.wilson_hi - r.wilson_lo)
+
+
+def test_cluster_interval_unequal_sizes_and_bounds():
+    r = cluster_wilson_interval([10, 0, 3], [10, 2, 5])
+    assert r.mean_cluster_size == pytest.approx((100 + 4 + 25) / 17)
+    assert 0.0 <= r.lo <= r.passes / r.n <= r.hi <= 1.0
+    assert r.lo <= r.wilson_lo and r.hi >= r.wilson_hi
+    with pytest.raises(ValueError):
+        cluster_wilson_interval([], [])
+
+
+def test_cluster_interval_coverage_on_clustered_beta_binomial():
+    """2000 replicate 'chambers' of 30 lots x 25 wafers; each lot's pass probability is
+    Beta-distributed around 0.9 with ICC 0.1 (DEFF = 3.4). Measured with this seed:
+    cluster-aware 0.9385, Wilson 0.7365."""
+    rng = np.random.default_rng(123)
+    p, icc, k, m, reps = 0.9, 0.1, 30, 25, 2000
+    ab = 1 / icc - 1
+    hit_cluster = hit_wilson = 0
+    for _ in range(reps):
+        y = rng.binomial(m, rng.beta(p * ab, (1 - p) * ab, size=k))
+        r = cluster_wilson_interval(y.tolist(), [m] * k)
+        hit_cluster += r.lo <= p <= r.hi
+        hit_wilson += r.wilson_lo <= p <= r.wilson_hi
+    assert 0.92 <= hit_cluster / reps <= 0.97
+    assert hit_wilson / reps < 0.80
 
 
 def test_yield_end_to_end_on_simulated_fault():

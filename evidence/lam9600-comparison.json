@@ -1,0 +1,672 @@
+{
+  "dataset": "LAM 9600 metal etch (Wise et al.; Eigenvector Research)",
+  "config": {
+    "summary": "mean",
+    "phase_i_fraction": 0.5,
+    "phase_i_min": 10,
+    "phase_i_max": 30,
+    "variance_threshold": 0.9,
+    "alpha": 0.01,
+    "ewma_lambda": 0.3,
+    "ewma_l": 3.0,
+    "cusum_k_sigma": 0.5,
+    "cusum_h_sigma": 5.0,
+    "imr_k": 3.0,
+    "false_alarm_target": 0.05,
+    "n_sim_univariate": 20000,
+    "n_sim_pca": 2000,
+    "seed": 20261122
+  },
+  "protocol": "per experiment: Phase I = first k normal wafers; Phase II = remaining normals + faults; wafer flagged by univariate method if any sensor alarms; rates reported per experiment, never pooled",
+  "experiments": [
+    {
+      "experiment": 29,
+      "n_wafers": 43,
+      "n_normal": 34,
+      "n_faulty": 9,
+      "classical": {
+        "experiment": 29,
+        "limits": "classical",
+        "n_phase_i": 17,
+        "n_phase_ii": 26,
+        "phase_i_wafers": [
+          "l2901",
+          "l2902",
+          "l2903",
+          "l2904",
+          "l2905",
+          "l2906",
+          "l2907",
+          "l2908",
+          "l2909",
+          "l2910",
+          "l2911",
+          "l2912",
+          "l2913",
+          "l2914",
+          "l2919",
+          "l2920",
+          "l2921"
+        ],
+        "scored_wafers": [
+          "l2915",
+          "l2916",
+          "l2917",
+          "l2918",
+          "l2922",
+          "l2923",
+          "l2924",
+          "l2925",
+          "l2926",
+          "l2927",
+          "l2928",
+          "l2929",
+          "l2930",
+          "l2931",
+          "l2932",
+          "l2933",
+          "l2934",
+          "l2935",
+          "l2936",
+          "l2937",
+          "l2938",
+          "l2939",
+          "l2940",
+          "l2941",
+          "l2942",
+          "l2943"
+        ],
+        "methods": {
+          "I-MR": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 1.0,
+            "n_faulty_scored": 9,
+            "n_normal_scored": 17
+          },
+          "EWMA": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 1.0,
+            "n_faulty_scored": 9,
+            "n_normal_scored": 17
+          },
+          "CUSUM": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 1.0,
+            "n_faulty_scored": 9,
+            "n_normal_scored": 17
+          },
+          "PCA-T2": {
+            "detection_rate": 0.5555555555555556,
+            "false_alarm_rate": 0.0,
+            "n_faulty_scored": 9,
+            "n_normal_scored": 17,
+            "n_components": 8,
+            "cumulative_variance_retained": 0.9025771198108731
+          },
+          "PCA-SPE": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 1.0,
+            "n_faulty_scored": 9,
+            "n_normal_scored": 17,
+            "n_components": 8,
+            "cumulative_variance_retained": 0.9025771198108731
+          }
+        }
+      },
+      "calibrated": {
+        "experiment": 29,
+        "limits": "calibrated",
+        "n_phase_i": 17,
+        "n_phase_ii": 26,
+        "phase_i_wafers": [
+          "l2901",
+          "l2902",
+          "l2903",
+          "l2904",
+          "l2905",
+          "l2906",
+          "l2907",
+          "l2908",
+          "l2909",
+          "l2910",
+          "l2911",
+          "l2912",
+          "l2913",
+          "l2914",
+          "l2919",
+          "l2920",
+          "l2921"
+        ],
+        "scored_wafers": [
+          "l2915",
+          "l2916",
+          "l2917",
+          "l2918",
+          "l2922",
+          "l2923",
+          "l2924",
+          "l2925",
+          "l2926",
+          "l2927",
+          "l2928",
+          "l2929",
+          "l2930",
+          "l2931",
+          "l2932",
+          "l2933",
+          "l2934",
+          "l2935",
+          "l2936",
+          "l2937",
+          "l2938",
+          "l2939",
+          "l2940",
+          "l2941",
+          "l2942",
+          "l2943"
+        ],
+        "methods": {
+          "I-MR": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 0.35294117647058826,
+            "n_faulty_scored": 9,
+            "n_normal_scored": 17,
+            "multiplier": 5.760080251326748,
+            "per_sensor_target": 0.002631578947368421
+          },
+          "EWMA": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 1.0,
+            "n_faulty_scored": 9,
+            "n_normal_scored": 17,
+            "multiplier": 5.98793783121876,
+            "per_sensor_target": 0.002631578947368421
+          },
+          "CUSUM": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 1.0,
+            "n_faulty_scored": 9,
+            "n_normal_scored": 17,
+            "multiplier": 20.109373260418685,
+            "per_sensor_target": 0.002631578947368421
+          },
+          "PCA-T2": {
+            "detection_rate": 0.6666666666666666,
+            "false_alarm_rate": 0.0,
+            "n_faulty_scored": 9,
+            "n_normal_scored": 17,
+            "n_components": 8,
+            "cumulative_variance_retained": 0.9025771198108731,
+            "limit_factor_T2": 0.632247122231113,
+            "limit_factor_SPE": 5.693030707296803
+          },
+          "PCA-SPE": {
+            "detection_rate": 0.8888888888888888,
+            "false_alarm_rate": 0.11764705882352941,
+            "n_faulty_scored": 9,
+            "n_normal_scored": 17,
+            "n_components": 8,
+            "cumulative_variance_retained": 0.9025771198108731,
+            "limit_factor_T2": 0.632247122231113,
+            "limit_factor_SPE": 5.693030707296803
+          }
+        }
+      },
+      "stationarity": {
+        "n_sensors": 19,
+        "phase_ii_normal_shift_sigma_median": 0.703940503914925,
+        "sensors_shift_over_2_sigma": 2,
+        "lag1_autocorr_median": 0.23649430372056202,
+        "sensors_abs_time_corr_over_0_5": 7,
+        "white_noise_bound_95": 0.34299717028501764,
+        "phase_ii_normals_right_after_fault": 1,
+        "n_phase_ii_normals": 17
+      }
+    },
+    {
+      "experiment": 31,
+      "n_wafers": 43,
+      "n_normal": 37,
+      "n_faulty": 6,
+      "classical": {
+        "experiment": 31,
+        "limits": "classical",
+        "n_phase_i": 18,
+        "n_phase_ii": 25,
+        "phase_i_wafers": [
+          "l3101",
+          "l3102",
+          "l3103",
+          "l3104",
+          "l3105",
+          "l3106",
+          "l3107",
+          "l3108",
+          "l3109",
+          "l3110",
+          "l3111",
+          "l3112",
+          "l3113",
+          "l3114",
+          "l3115",
+          "l3116",
+          "l3117",
+          "l3118"
+        ],
+        "scored_wafers": [
+          "l3119",
+          "l3120",
+          "l3121",
+          "l3122",
+          "l3123",
+          "l3124",
+          "l3125",
+          "l3126",
+          "l3127",
+          "l3128",
+          "l3129",
+          "l3130",
+          "l3131",
+          "l3132",
+          "l3133",
+          "l3134",
+          "l3135",
+          "l3136",
+          "l3137",
+          "l3138",
+          "l3139",
+          "l3140",
+          "l3141",
+          "l3142",
+          "l3143"
+        ],
+        "methods": {
+          "I-MR": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 0.7894736842105263,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19
+          },
+          "EWMA": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 0.9473684210526315,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19
+          },
+          "CUSUM": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 0.9473684210526315,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19
+          },
+          "PCA-T2": {
+            "detection_rate": 0.6666666666666666,
+            "false_alarm_rate": 0.05263157894736842,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "n_components": 9,
+            "cumulative_variance_retained": 0.924315077453813
+          },
+          "PCA-SPE": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 0.9473684210526315,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "n_components": 9,
+            "cumulative_variance_retained": 0.924315077453813
+          }
+        }
+      },
+      "calibrated": {
+        "experiment": 31,
+        "limits": "calibrated",
+        "n_phase_i": 18,
+        "n_phase_ii": 25,
+        "phase_i_wafers": [
+          "l3101",
+          "l3102",
+          "l3103",
+          "l3104",
+          "l3105",
+          "l3106",
+          "l3107",
+          "l3108",
+          "l3109",
+          "l3110",
+          "l3111",
+          "l3112",
+          "l3113",
+          "l3114",
+          "l3115",
+          "l3116",
+          "l3117",
+          "l3118"
+        ],
+        "scored_wafers": [
+          "l3119",
+          "l3120",
+          "l3121",
+          "l3122",
+          "l3123",
+          "l3124",
+          "l3125",
+          "l3126",
+          "l3127",
+          "l3128",
+          "l3129",
+          "l3130",
+          "l3131",
+          "l3132",
+          "l3133",
+          "l3134",
+          "l3135",
+          "l3136",
+          "l3137",
+          "l3138",
+          "l3139",
+          "l3140",
+          "l3141",
+          "l3142",
+          "l3143"
+        ],
+        "methods": {
+          "I-MR": {
+            "detection_rate": 0.8333333333333334,
+            "false_alarm_rate": 0.2631578947368421,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "multiplier": 5.574896229883292,
+            "per_sensor_target": 0.002631578947368421
+          },
+          "EWMA": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 0.9473684210526315,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "multiplier": 5.932309855955,
+            "per_sensor_target": 0.002631578947368421
+          },
+          "CUSUM": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 0.9473684210526315,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "multiplier": 18.734793169087954,
+            "per_sensor_target": 0.002631578947368421
+          },
+          "PCA-T2": {
+            "detection_rate": 0.6666666666666666,
+            "false_alarm_rate": 0.05263157894736842,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "n_components": 9,
+            "cumulative_variance_retained": 0.924315077453813,
+            "limit_factor_T2": 0.6906098751459614,
+            "limit_factor_SPE": 5.215046550926288
+          },
+          "PCA-SPE": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 0.10526315789473684,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "n_components": 9,
+            "cumulative_variance_retained": 0.924315077453813,
+            "limit_factor_T2": 0.6906098751459614,
+            "limit_factor_SPE": 5.215046550926288
+          }
+        }
+      },
+      "stationarity": {
+        "n_sensors": 19,
+        "phase_ii_normal_shift_sigma_median": 0.5255781469984987,
+        "sensors_shift_over_2_sigma": 2,
+        "lag1_autocorr_median": -0.03168410145133536,
+        "sensors_abs_time_corr_over_0_5": 0,
+        "white_noise_bound_95": 0.3287979746107146,
+        "phase_ii_normals_right_after_fault": 1,
+        "n_phase_ii_normals": 19
+      }
+    },
+    {
+      "experiment": 33,
+      "n_wafers": 43,
+      "n_normal": 37,
+      "n_faulty": 6,
+      "classical": {
+        "experiment": 33,
+        "limits": "classical",
+        "n_phase_i": 18,
+        "n_phase_ii": 25,
+        "phase_i_wafers": [
+          "l3301",
+          "l3302",
+          "l3303",
+          "l3304",
+          "l3305",
+          "l3306",
+          "l3307",
+          "l3308",
+          "l3309",
+          "l3310",
+          "l3311",
+          "l3312",
+          "l3313",
+          "l3314",
+          "l3315",
+          "l3316",
+          "l3317",
+          "l3321"
+        ],
+        "scored_wafers": [
+          "l3318",
+          "l3319",
+          "l3320",
+          "l3322",
+          "l3323",
+          "l3324",
+          "l3325",
+          "l3326",
+          "l3327",
+          "l3328",
+          "l3329",
+          "l3330",
+          "l3331",
+          "l3332",
+          "l3333",
+          "l3334",
+          "l3335",
+          "l3336",
+          "l3337",
+          "l3338",
+          "l3339",
+          "l3340",
+          "l3341",
+          "l3342",
+          "l3343"
+        ],
+        "methods": {
+          "I-MR": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 0.9473684210526315,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19
+          },
+          "EWMA": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 1.0,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19
+          },
+          "CUSUM": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 1.0,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19
+          },
+          "PCA-T2": {
+            "detection_rate": 0.3333333333333333,
+            "false_alarm_rate": 0.0,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "n_components": 8,
+            "cumulative_variance_retained": 0.9046909838229662
+          },
+          "PCA-SPE": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 1.0,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "n_components": 8,
+            "cumulative_variance_retained": 0.9046909838229662
+          }
+        }
+      },
+      "calibrated": {
+        "experiment": 33,
+        "limits": "calibrated",
+        "n_phase_i": 18,
+        "n_phase_ii": 25,
+        "phase_i_wafers": [
+          "l3301",
+          "l3302",
+          "l3303",
+          "l3304",
+          "l3305",
+          "l3306",
+          "l3307",
+          "l3308",
+          "l3309",
+          "l3310",
+          "l3311",
+          "l3312",
+          "l3313",
+          "l3314",
+          "l3315",
+          "l3316",
+          "l3317",
+          "l3321"
+        ],
+        "scored_wafers": [
+          "l3318",
+          "l3319",
+          "l3320",
+          "l3322",
+          "l3323",
+          "l3324",
+          "l3325",
+          "l3326",
+          "l3327",
+          "l3328",
+          "l3329",
+          "l3330",
+          "l3331",
+          "l3332",
+          "l3333",
+          "l3334",
+          "l3335",
+          "l3336",
+          "l3337",
+          "l3338",
+          "l3339",
+          "l3340",
+          "l3341",
+          "l3342",
+          "l3343"
+        ],
+        "methods": {
+          "I-MR": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 0.7368421052631579,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "multiplier": 5.574896229883292,
+            "per_sensor_target": 0.002631578947368421
+          },
+          "EWMA": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 1.0,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "multiplier": 5.932309855955,
+            "per_sensor_target": 0.002631578947368421
+          },
+          "CUSUM": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 1.0,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "multiplier": 18.734793169087954,
+            "per_sensor_target": 0.002631578947368421
+          },
+          "PCA-T2": {
+            "detection_rate": 0.5,
+            "false_alarm_rate": 0.0,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "n_components": 8,
+            "cumulative_variance_retained": 0.9046909838229662,
+            "limit_factor_T2": 0.6854530898818929,
+            "limit_factor_SPE": 4.85326168373232
+          },
+          "PCA-SPE": {
+            "detection_rate": 1.0,
+            "false_alarm_rate": 0.42105263157894735,
+            "n_faulty_scored": 6,
+            "n_normal_scored": 19,
+            "n_components": 8,
+            "cumulative_variance_retained": 0.9046909838229662,
+            "limit_factor_T2": 0.6854530898818929,
+            "limit_factor_SPE": 4.85326168373232
+          }
+        }
+      },
+      "stationarity": {
+        "n_sensors": 19,
+        "phase_ii_normal_shift_sigma_median": 0.6354462351209544,
+        "sensors_shift_over_2_sigma": 1,
+        "lag1_autocorr_median": 0.21974302409079075,
+        "sensors_abs_time_corr_over_0_5": 2,
+        "white_noise_bound_95": 0.3287979746107146,
+        "phase_ii_normals_right_after_fault": 1,
+        "n_phase_ii_normals": 19
+      }
+    }
+  ],
+  "drift": {
+    "mean_shift_in_sigma": {
+      "29->31": 4.0040372232423005,
+      "29->33": 11.149675984603567,
+      "31->29": 4.0040372232423005,
+      "31->33": 13.31770216536412,
+      "33->29": 11.149675984603567,
+      "33->31": 13.31770216536412
+    },
+    "cross_false_alarm_rate": {
+      "29->31": {
+        "PCA-T2": 1.0,
+        "PCA-SPE": 1.0
+      },
+      "29->33": {
+        "PCA-T2": 1.0,
+        "PCA-SPE": 1.0
+      },
+      "31->29": {
+        "PCA-T2": 1.0,
+        "PCA-SPE": 1.0
+      },
+      "31->33": {
+        "PCA-T2": 1.0,
+        "PCA-SPE": 1.0
+      },
+      "33->29": {
+        "PCA-T2": 1.0,
+        "PCA-SPE": 1.0
+      },
+      "33->31": {
+        "PCA-T2": 1.0,
+        "PCA-SPE": 1.0
+      }
+    },
+    "note": "mean_shift_in_sigma: mean over sensors of |difference of Phase I means| / pooled within-experiment std. cross_false_alarm_rate: fraction of ALL normal wafers of the second experiment flagged by a classical-limit PCA model fitted on the first experiment's Phase I; values far above alpha show the drift makes a frozen model stale."
+  }
+}

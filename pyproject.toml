@@ -23,6 +23,7 @@ dev = [
     "mypy>=1.10",
     "jsonschema>=4.22",
 ]
+external = ["scikit-learn>=1.4"]
 
 [build-system]
 requires = ["setuptools>=68"]

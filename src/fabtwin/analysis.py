@@ -36,6 +36,10 @@ from fabtwin.spc.imr import fit_phase_i as imr_fit_phase_i
 from fabtwin.spc.pca_monitor import apply_phase_ii as pca_apply_phase_ii
 from fabtwin.spc.pca_monitor import fit_phase_i as pca_fit_phase_i
 from fabtwin.spc.phase import ChartPoint, FrozenLimits
+from fabtwin.spc.xbar_r import apply_phase_ii as xbar_r_apply_phase_ii
+from fabtwin.spc.xbar_r import fit_phase_i as xbar_r_fit_phase_i
+from fabtwin.spc.xbar_s import apply_phase_ii as xbar_s_apply_phase_ii
+from fabtwin.spc.xbar_s import fit_phase_i as xbar_s_fit_phase_i
 
 
 def extract_lot_series(
@@ -281,6 +285,123 @@ def run_pca_monitor(
     return SPCRunResult(
         method, limits, phase_i, phase_ii, points, tool_id, chamber_id, tuple(metrics)
     )
+
+
+def extract_lot_subgroups(
+    observations: pd.DataFrame, tool_id: str, chamber_id: str, metric: Metric
+) -> tuple[pd.DataFrame, list[list[float]]]:
+    """Subgroups for Xbar charts: one subgroup per lot, whose observations are the
+    per-wafer means of `metric` (site readings averaged within each wafer), so the
+    subgroup size is the lot's wafer count. Returns (lot table with lot_id and
+    timestamp in timestamp order, subgroup value lists aligned 1:1 with its rows)."""
+    subset = observations[
+        (observations["tool_id"] == tool_id)
+        & (observations["chamber_id"] == chamber_id)
+        & (observations["metric"] == metric)
+    ]
+    if subset.empty:
+        raise ValueError(
+            f"no observations for tool_id={tool_id!r} chamber_id={chamber_id!r} metric={metric!r}"
+        )
+    per_wafer = subset.groupby(["lot_id", "timestamp", "wafer_id"], as_index=False)["value"].mean()
+    lots = (
+        per_wafer[["lot_id", "timestamp"]]
+        .drop_duplicates()
+        .sort_values("timestamp")
+        .reset_index(drop=True)
+    )
+    by_lot = {
+        lot: g.sort_values("wafer_id")["value"].tolist() for lot, g in per_wafer.groupby("lot_id")
+    }
+    return lots, [by_lot[lot] for lot in lots["lot_id"]]
+
+
+def _run_xbar(
+    kind: Literal["R", "S"],
+    observations: pd.DataFrame,
+    tool_id: str,
+    chamber_id: str,
+    metric: Metric,
+    phase_i_n_lots: int,
+) -> SPCRunResult:
+    lots, subgroups = extract_lot_subgroups(observations, tool_id, chamber_id, metric)
+    phase_i, phase_ii = split_phase_i_ii(lots, phase_i_n_lots)
+    fit_groups, apply_groups = subgroups[:phase_i_n_lots], subgroups[phase_i_n_lots:]
+    if kind == "R":
+        r_limits = xbar_r_fit_phase_i(fit_groups)
+        xbar_pts, disp_pts = xbar_r_apply_phase_ii(apply_groups, r_limits)
+        xbar_lim, disp_lim, n = r_limits.xbar_limits, r_limits.r_limits, r_limits.n
+    else:
+        s_limits = xbar_s_fit_phase_i(fit_groups)
+        xbar_pts, disp_pts = xbar_s_apply_phase_ii(apply_groups, s_limits)
+        xbar_lim, disp_lim, n = s_limits.xbar_limits, s_limits.s_limits, s_limits.n
+    method = f"Xbar-{kind}"
+    limits = FrozenLimits(
+        center_line=xbar_lim.center_line,
+        ucl=xbar_lim.ucl,
+        lcl=xbar_lim.lcl,
+        method=method,
+        params={
+            "n": n,
+            "xbar": {
+                "center_line": xbar_lim.center_line,
+                "ucl": xbar_lim.ucl,
+                "lcl": xbar_lim.lcl,
+                **xbar_lim.params,
+            },
+            kind.lower(): {
+                "center_line": disp_lim.center_line,
+                "ucl": disp_lim.ucl,
+                "lcl": disp_lim.lcl,
+                **disp_lim.params,
+            },
+        },
+    )
+    points = [
+        ChartPoint(
+            index=x.index, value=x.value, out_of_control=x.out_of_control or d.out_of_control
+        )
+        for x, d in zip(xbar_pts, disp_pts, strict=True)
+    ]
+    return SPCRunResult(method, limits, phase_i, phase_ii, points, tool_id, chamber_id, (metric,))
+
+
+def run_xbar_r(
+    observations: pd.DataFrame,
+    tool_id: str,
+    chamber_id: str,
+    metric: Metric,
+    phase_i_n_lots: int,
+) -> SPCRunResult:
+    """Xbar-R chart, subgroup = one lot.
+
+    The subgroup observations are the per-wafer means of `metric` (for site-level metrics
+    the sites of each wafer are averaged first), so the subgroup size is the lot's
+    wafer count (`lot_size_wafers`, 2..10 for the NIST A2/D3/D4 table). Phase I is the
+    first `phase_i_n_lots` lots; the rest are Phase II.
+
+    One ChartPoint per Phase II lot (value = the lot's Xbar); out_of_control if either the
+    Xbar point or the R point is outside its limits. `limits` carries the Xbar limits as
+    center_line/ucl/lcl, and both limit sets (with their constants) under
+    `limits.params["xbar"]` and `limits.params["r"]` for audit.
+    No `false_alarm_target`: calibrating a joint two-chart rule is not a simple multiplier.
+    """
+    return _run_xbar("R", observations, tool_id, chamber_id, metric, phase_i_n_lots)
+
+
+def run_xbar_s(
+    observations: pd.DataFrame,
+    tool_id: str,
+    chamber_id: str,
+    metric: Metric,
+    phase_i_n_lots: int,
+) -> SPCRunResult:
+    """Xbar-S chart, subgroup = one lot; same subgroup definition, Phase I/II split and
+    alarm rule as `run_xbar_r` (per-wafer means as subgroup observations; alarm if the
+    Xbar or the S point is outside its limits; both limit sets under `limits.params`
+    keys "xbar" and "s"). Works for any lot size >= 2 (c4-derived constants).
+    """
+    return _run_xbar("S", observations, tool_id, chamber_id, metric, phase_i_n_lots)
 
 
 def _calibrate(

@@ -387,3 +387,451 @@ re-seeded:
 - Not yet used by any case study; normality is assumed (approximation for wiwnu and
   defect_count). SPE's own small-Phase-I bias (review: 9.2 % at 15 lots vs 1 % nominal) is
   absorbed by the PCA bootstrap only in the family-wise sense.
+
+## [T3 step 5: cross-system consistency] - 2026-11-22
+
+### Added
+
+- `requirements.lock`: pinned runtime + dev dependencies for Python 3.11, universal
+  (cross-platform), compiled with `uv pip compile`. `make setup` now installs from it
+  (`pip install -r requirements.lock`, then `pip install -e . --no-deps`).
+- `.gitattributes`: `* text=auto eol=lf`, with binary markers for png/jpg/pdf/gz/zip/mat/parquet.
+- `scripts/fingerprint.py`: runs a fixed small scenario through the public API (simulate, I-MR/
+  EWMA/CUSUM on a drifting chamber and its sibling, score_detection, yield, DPPM) and emits a
+  JSON fingerprint; `--write` regenerates the golden file (requires a changelog entry).
+- `tests/validation/golden/fingerprint.json` and `tests/validation/test_fingerprint.py`:
+  floats at rel/abs 1e-9, alarm indices and counts exactly equal; raw data hashes are not compared.
+- `scripts/compare_fingerprints.py` and a `fingerprint-compare` CI job that diffs the
+  fingerprints produced on each OS.
+- CI `test` job is now a matrix of ubuntu-latest and macos-latest, installs from the lock, and
+  runs unit + validation tests. Windows is not included because development moved to the
+  MacBook; adding `windows-latest` later is a one-line change to the matrix.
+
+## [ADR 0004: chamber baseline process sigma] - 2026-11-22
+
+### Added
+
+- `ToolChamberConfig.process_sigma_multiplier` (default 1.0, must be > 0): steady-state
+  scale on a chamber's lot- and wafer-level sigma for `etch_depth` and `cd_bias`,
+  compounding with `variance_inflation` faults; site noise unchanged. Lets case 2 be a
+  fault-free pair of chambers with similar means and different variance.
+- `hidden_truth["chamber_process_sigma_multipliers"]`.
+- `docs/adr/0004-chamber-baseline-process-sigma.md`; data dictionary section 5 note and
+  Amendments line; case-studies open item resolved.
+- `tests/unit/test_chamber_sigma.py`: default bit-identical to explicit 1.0, exact scaling
+  of process deviations, site-noise-only and other chamber unaffected, compounding with a
+  fault, validation.
+
+## [Xbar charts wired, validation gate widened] - 2026-11-22
+
+### Added
+
+- `analysis.run_xbar_r` / `run_xbar_s` (plus `extract_lot_subgroups`): Xbar-R and Xbar-S
+  on the simulator's observation table. Subgroup = one lot, observations = per-wafer means
+  of the metric (subgroup size = `lot_size_wafers`; Xbar-R needs 2..10). Phase I/II split by
+  lot like the other charts; one point per Phase II lot, out of control if the Xbar or the
+  R/S point is; both limit sets recorded in `limits.params`. No `false_alarm_target`
+  (a joint two-chart rule has no single multiplier to calibrate).
+- `tests/unit/test_analysis_xbar.py`.
+- `tests/validation/test_pca_known_answers.py` (eigenvalue, T^2 F-limit and SPE chi-square
+  known answers, copied from the unit tests) and
+  `tests/validation/test_detection_known_answers.py` (hand-built SPCRunResult with known
+  detection delay and pre/post-fault alarm counts).
+
+### Changed
+
+- The mandatory `scripts/validate.py` gate (`pytest tests/validation`) now covers PCA
+  monitoring and detection scoring; its docstring says so.
+
+## [SECOM methodology audit: protocol frozen, pipeline ready] - 2026-11-22
+
+The real SECOM data has NOT been run. No dataset was downloaded; the pipeline is tested only
+on a synthetic fixture. The project owner must fetch SECOM from the UCI repository (data set
+"SECOM", files `secom.data` and `secom_labels.data`) and run
+`python scripts/secom_audit.py --data-dir <path>`.
+
+### Added
+
+- `docs/secom-protocol.md`: frozen evaluation protocol (repeated stratified 5-fold x 5,
+  in-fold preprocessing, PR-AUC primary with prevalence baseline, 10:1 FN:FP cost, fixed
+  hyper-parameters, the exact list of wrong evaluations to reproduce), with its sha256 in
+  `evidence/secom-protocol.sha256` (committed before any pipeline code; the `.gitignore`
+  has a negation rule so the hash file is tracked).
+- `fabtwin.external.secom`: `load_secom` (clear FileNotFoundError naming the UCI SECOM page),
+  correct pipeline, wrong pipelines (accuracy, ROC-AUC, full-data preprocessing leakage,
+  full-data supervised feature selection leakage, threshold chosen on the test fold), and a
+  run-time protocol hash check that refuses to run on a mismatch.
+- `scripts/secom_audit.py --data-dir`: writes `evidence/secom-audit.json` and a markdown
+  table; exits 2 with download instructions when the data is absent.
+- Optional dependency group `external = ["scikit-learn>=1.4"]`; the core package does not
+  import scikit-learn.
+- `tests/unit/test_secom.py` (synthetic imbalanced fixture).
+
+## [LAM9600 pipeline ready (no real data run)] - 2026-11-22
+
+### Added
+
+- `src/fabtwin/external/lam9600.py`: per-experiment audit of the LAM 9600 metal-etch benchmark
+  (129 wafers, experiments 29/31/33). Wafer summary features (per-sensor mean over the time
+  series), Phase I = first k normal wafers of the same experiment (k from
+  `configs/external/lam9600.toml`), Phase II = remaining normals + faults, Phase I never scored.
+  I-MR / EWMA / CUSUM per sensor (wafer flagged if any sensor alarms; calibrated limits use a
+  Bonferroni split of the ADR 0003 target over sensors) and PCA-T2 / PCA-SPE (cumulative
+  variance rule), classical and calibrated limits side by side, detection and false-alarm rate
+  reported separately for each experiment, plus a cross-experiment drift summary.
+- `scripts/lam9600_convert.py` (.mat -> one tidy CSV per experiment, defensive layout
+  introspection with explicit-path overrides, error lists the variables found) and
+  `scripts/lam9600_compare.py` (writes evidence/lam9600-comparison.json and .md; without data
+  prints where to get it and exits 2).
+- `configs/external/lam9600.toml`, `tests/unit/test_lam9600.py` (synthetic 3-experiment fixture
+  and synthetic .mat converter tests).
+
+### Not verified
+
+- The real .mat variable names are unknown; the layout is an assumption. No real data was
+  downloaded or evaluated; no LAM 9600 result is claimed.
+
+## [Case 1: chamber drift + case service layer] - 2026-11-22
+
+### Added
+
+- `src/fabtwin/cases.py`: case service layer. `run_case(name_or_path) -> CaseResult` loads a
+  frozen TOML config from `configs/cases/` (stdlib `tomllib`, validated with pydantic),
+  hashes it (sha256 of the canonical JSON of the validated config), runs the canonical seed
+  and the summary seeds, scores every run and builds manifests conforming to
+  `evidence/case-manifest.schema.json` (run_id, UTC timestamp, git SHA, app version,
+  dependency lock hash, config hash, seeds, warnings, wall time, KPIs). Case kinds plug in
+  through `CASE_KINDS`; only `detection_comparison` (case 1) exists so far.
+- `configs/cases/case1_chamber_drift.toml`: one tool, two chambers, 60 lots (1 per hour),
+  Phase I = 20 lots; +0.5 nm/h `linear_drift` on CH-A etch_depth from hour 30 (lot-mean
+  sigma ~5 nm, so 0.1 sigma/h); I-MR, EWMA (lambda 0.3), CUSUM (k 0.5) with classical and
+  calibrated (ADR 0003, 5 % family-wise target) limits side by side. Canonical seed 42;
+  summary seeds 2000-2029, disjoint from the seeds 1000-1029 used to choose the drift rate.
+- `scripts/reproduce_cases.py` (`make cases`): writes `cases/<case>/summary.json`,
+  `manifest.json`, `results.csv` (seed x method x limit type), `figures/canonical_run.png`,
+  `figures/delay_distribution.png` and a README generated from the numbers. Deterministic:
+  a second run changes only run_id, timestamp_utc and wall_time_s. Case 1 rebuilds in about
+  6 s. Outputs are small and committed; `cases/*/results/` stays ignored.
+- `evidence/case-manifest.schema.json`: `dependency_lock_hash` may be null (no
+  `requirements.lock` yet; a warning is recorded); optional `seeds` block (canonical seed
+  and the summary seed list actually used). The P0 fixture still validates.
+- `tests/unit/test_cases.py`: config loading/validation, hash stability, schema-valid
+  manifests and KPI keys from a 2-seed run, determinism.
+
+### Measured (case 1, 30 seeds; copied from cases/chamber-drift/summary.json)
+
+Detection of the drift on CH-A; sibling = share of runs in which the healthy CH-B chart
+alarms at least once over its 40-lot Phase II (the event the calibration targets).
+
+| method / limits | detected | median delay (IQR) | sibling false-alarm rate |
+|---|---|---|---|
+| I-MR classical | 26/30 | 18.5 h (12.5-21.75) | 0.20 |
+| I-MR calibrated | 15/30 | 24.0 h (21.0-26.5) | 0.00 |
+| EWMA classical | 30/30 | 15.0 h (8.25-17.75) | 0.17 |
+| EWMA calibrated | 30/30 | 18.5 h (16.0-20.0) | 0.03 |
+| CUSUM classical | 30/30 | 14.0 h (11.0-17.0) | 0.20 |
+| CUSUM calibrated | 30/30 | 19.0 h (16.0-21.0) | 0.07 |
+
+- Unfavourable for I-MR, reported as is: with calibrated limits it misses half the runs of
+  a 0.1 sigma/h drift; EWMA and CUSUM keep 100 % detection at the cost of ~4-5 h median delay.
+- Calibrated sibling false-alarm rates (0.00 / 0.03 / 0.07) are consistent with the 5 %
+  target (every 95 % Wilson interval contains 0.05); classical rates are 0.17-0.20.
+- Some detections come within 2 h of onset, when the drift is still <= 1 nm (I-MR classical
+  2, I-MR calibrated 2, EWMA classical 1, CUSUM classical 1; seeds 2001 and 2016): probably
+  chance alarms that the detection window credits. Counted as detected, and reported
+  separately (`detections_within_chance_window`).
+
+### Not done
+
+- Cases 2 and 3 (separate tasks). `requirements.lock` does not exist, so every manifest
+  carries `dependency_lock_hash: null` and a warning.
+- The sibling false-alarm rate is measured on 30 seeds only; the intervals are wide
+  (e.g. 0.03 has a 95 % interval of 0.006-0.17).
+
+## [Dashboard] - 2026-11-22
+
+### Added
+
+- `app/main.py`: Streamlit dashboard with a persistent "synthetic data, not a real fab" banner, a
+  "Frozen case results" view (reads `cases/<case>/summary.json` and figures; clear message when
+  `make cases` has not been run) and an "Interactive run" view (case config choice, canonical seed,
+  Phase I length, classical/calibrated limits with target; lot-mean series per chamber with alarms,
+  KPI table, alarm table, warnings and provenance: git SHA, config hash, seed). Invalid inputs and
+  `ValueError`s from the service layer are shown as `st.error`, not tracebacks.
+- `src/fabtwin/app_service.py`: thin helpers (list case configs, validated config overrides,
+  canonical-only run, alarm table, frozen-result loading); no SPC math. `FABTWIN_CASES_DIR`
+  overrides the frozen-output directory.
+- `tests/unit/test_app.py` (streamlit AppTest): app loads, default run completes (< 90 s; measured
+  well under 2 s), invalid Phase I length shows an error, missing cases directory message.
+- README: dashboard section stating the synthetic nature of all data.
+
+## [Report builder] - 2026-11-22
+
+### Added
+
+- `scripts/build_report.py`: builds `docs/report/report.md` (+ `report.html` via a
+  stdlib-only converter) from `evidence/validation-summary.json` and `cases/*/summary.json`
+  only. Generic over case kinds (known renderer for `detection_comparison`, numeric-field KPI
+  table fallback otherwise); every number cites its file and JSON path; single-seed numbers
+  are labelled DEMO; external-validation chapter says "not run yet - data not obtained" when
+  SECOM/LAM9600 evidence is absent; deterministic; non-zero exit when no evidence exists.
+- `scripts/export_figures.py`: lists case figures (referenced in place by the report, no
+  duplicate binaries); `--copy DIR` copies them.
+- `tests/unit/test_report.py`, and the generated `docs/report/report.md`/`report.html`.
+
+## [Cases 2 and 3] - 2026-11-22
+
+### Added
+
+- `fabtwin.cases`: two case kinds registered in `CASE_KINDS` (`run_case` unchanged).
+  - `chamber_comparison` (Case 2): per chamber, Cp/Cpk and Pp/Ppk **on site readings** -
+    the level the spec limits apply to (Cp/Cpk: within-lot pooled sigma, lot = subgroup;
+    Pp/Ppk: overall sigma). Lot-mean indices against the per-site limits are reported only
+    as `lot_mean_cpk`/`lot_mean_ppk`, to show the level mismatch flagged in the 2026-11-05
+    review. Wafer and lot yield with Wilson 95 % intervals, mean difference, sigma ratio,
+    Welch's t test on lot means, multi-seed summary (median, IQR, 2.5-97.5 %).
+  - `degradation_recovery` (Case 3): I-MR/EWMA/CUSUM with classical and calibrated limits;
+    alarm lead time = counterfactual breach - first alarm, where the counterfactual is the
+    same seed without the `recovery_action` (+60 lots). Per-chamber fixed-consumption random
+    streams (ADR 0002) make the two runs identical up to the maintenance; this is checked on
+    every seed and the run fails if it does not hold. Breach = first lot at/after onset
+    failing the lot-pass rule (secondary: lot mean outside spec). Capability/yield/DPPM per
+    window (baseline / degraded / after PM), post-maintenance alarms, and the ADR 0002
+    rollback check (missed runs that alarmed within 3 h after maintenance).
+- `configs/cases/case2_chamber_comparison.toml`, `case3_degradation_recovery.toml`
+  (canonical seed 42, summary seeds 2000-2029; magnitudes chosen on seeds 1000-1029, see the
+  comments). Case 2: CH-B `process_sigma_multiplier` 1.6, chamber offsets 1 nm (matched
+  chambers), spec 1200 +/- 25 nm per site, lot-pass threshold 1.0. Case 3: 0.3 nm/lot
+  etch_depth degradation and +0.05 defects/wafer/lot from lot 30, maintenance at lot 60,
+  lot-pass threshold 0.9 (with 1.0 a single chance site failure counted as the "breach").
+- `scripts/reproduce_cases.py`: per-kind outputs (`KIND_OUTPUTS`); Case 2 writes
+  `canonical_run.png` and `capability_comparison.png`, Case 3 `canonical_run.png`,
+  `before_after.png` and `lead_time_distribution.png`; READMEs generated from the numbers.
+  All three cases rebuild in ~26 s (case wall times 5.9 / 3.5 / 14.6 s); a second run is
+  identical except run_id/timestamp/wall time. Case 1 KPIs, results.csv and figures are
+  byte-identical to before.
+- `tests/unit/test_cases.py`: 2-3 seed runs of both kinds (schema-valid manifests, KPI
+  invariants, determinism), counterfactual comparability, site-level capability known
+  answer, config checks.
+
+### Measured (30 seeds; copied from cases/*/summary.json)
+
+Case 2 (CH-A x1.0 vs CH-B x1.6), median (IQR):
+
+| KPI | CH-A | CH-B |
+|---|---|---|
+| mean (nm) | 1200.08 | 1200.16 |
+| Ppk (site) | 1.31 (1.25-1.39) | 0.84 (0.78-0.90) |
+| Cpk (site, within-lot) | 2.25 | 1.52 |
+| wafer yield | 100.00 % | 98.56 % |
+| lot yield | 100 % | 88 % |
+
+- Means similar, capability and yield differ: mean difference median -0.40 nm (IQR -1.31 to
+  2.10); within the 3 nm matching tolerance in 25/30 seeds, Welch not significant in 22/30;
+  overall sigma ratio 1.53; CH-B has the lower Ppk and wafer yield in 30/30 seeds (Ppk
+  difference median -0.50, lot yield difference -12 points).
+- Cpk (within-lot sigma) is far above Ppk in both chambers because the lot-to-lot component
+  is left out; Ppk is the index that tracks yield here.
+
+Case 3 (maintenance 30 h after onset): counterfactual yield breach median 41.0 h after onset
+(IQR 31.75-45.0); in 6/30 seeds the breach would have come before the scheduled maintenance.
+
+| method / limits | detected before PM | lead time median (IQR) | alarm before breach | sibling FA | post-PM alarms (mean) |
+|---|---|---|---|---|---|
+| I-MR classical | 17/30 | 23.0 h (18.0-25.0) | 17/30 | 0.40 | 0.33 |
+| I-MR calibrated | 5/30 | 0.0 h (0.0-21.0) | 2/30 | 0.00 | 0.03 |
+| EWMA classical | 28/30 | 23.0 h (15.0-26.25) | 25/30 | 0.37 | 1.63 |
+| EWMA calibrated | 16/30 | 17.0 h (7.5-21.25) | 14/30 | 0.03 | 0.17 |
+| CUSUM classical | 29/30 | 22.0 h (15.0-26.0) | 26/30 | 0.37 | 18.9 |
+| CUSUM calibrated | 18/30 | 17.0 h (10.0-19.5) | 17/30 | 0.07 | 9.8 |
+
+- Before/after (CH-A, medians): Ppk 1.34 baseline / 1.00 degraded / 1.31 after PM (higher
+  after PM than degraded in 28/30 seeds); DPPM 3996 / 5475 / 3981; wafer yield 100 % /
+  99.87 % / 100 %; lot yield 100 % in all three windows.
+- Unfavourable, reported as is: with calibrated limits I-MR alarms before the breach in only
+  2/30 runs and EWMA/CUSUM in about half; classical limits give 17-26 h of median lead time
+  but alarm on the healthy sibling in 37-40 % of runs over the 70-lot Phase II. The
+  un-reset CUSUM keeps alarming for ~19 of the 30 post-PM lots (classical).
+- ADR 0002 rollback check: no run was scored as missed because its alarm landed just after
+  the maintenance. Calibrated sibling false-alarm rates (0.00 / 0.03 / 0.07) are consistent
+  with the 5 % target.
+
+### Not done
+
+- Wilson intervals on wafer yield treat wafers as independent; wafers of a lot share the
+  lot effect, so the per-seed intervals are too narrow (the seed spread is the honest
+  measure). No cluster-aware interval yet.
+- Case 3 does not reset charts at maintenance and does not simulate an alarm-triggered
+  maintenance; the lead time is measured against a fixed PM slot.
+- `defect_count` degradation in Case 3 is a modelling choice (same wear, more particles);
+  without it DPPM would not move.
+
+## [T5 release preparation] - 2026-11-22
+
+Preparation only. **No `v1.0.0` tag, no release.** Docker is not installed on the development
+machine, so the image has **not been built or run**; the first build is the new `docker-smoke`
+CI job. No demo video exists, and the SECOM / LAM9600 real-data runs have not been done.
+
+### Added
+
+- `Dockerfile` (python:3.11-slim-bookworm, deps from `requirements.lock`, then
+  `pip install -e . --no-deps`), `.dockerignore`, and `scripts/docker_smoke.py` (the default
+  container command: runs one case for 2 seeds via `run_case`, validates the manifest against
+  `evidence/case-manifest.schema.json`, exits non-zero on failure). The script was run locally
+  (exit 0; a nonexistent case exits 1).
+- CI job `docker-smoke` (build the image, then run the smoke, not just start the container).
+  Existing jobs unchanged.
+- `scripts/license_report.py` and `docs/release/licenses.md`: license metadata of the
+  packages pinned in `requirements.lock`, from installed distributions (colorama and watchdog
+  are marker-dependent and not installed on macOS, shown as such).
+- `docs/interview/` (project summary, Q&A, resume bullets whose numbers are copied from
+  `cases/*/summary.json` with JSON paths; AI-authorship disclaimer).
+- `docs/release/v1.0.0-checklist.md` and `docs/release/release-notes-draft.md`.
+
+### Changed
+
+- `README.md` overhauled: current status table, "Synthetic data: what this can and cannot tell
+  you" section, quickstart (including Docker, marked unbuilt), where results live, and the
+  external-validation status (pipelines ready, real data not run).
+
+## [Dashboard and report: all three case kinds] - 2026-11-22
+
+### Changed
+
+- Dashboard (`app/main.py`, `src/fabtwin/app_service.py`): frozen results and the interactive
+  run now dispatch per case kind. Case 2 shows a per-chamber table (mean, sigma within and
+  overall, Cp/Cpk/Pp/Ppk, wafer and lot yield), the comparison block and its figures. Case 3
+  shows the counterfactual breach versus maintenance, detection and lead time per method and
+  limit type, the before/degraded/after window table and the series plot with the maintenance
+  marker and the counterfactual. Unknown kinds fall back to a generic field/value table instead
+  of raising. Overrides are offered only where the kind supports them. Table building lives in
+  `app_service` (formatting only); `app/` contains no SPC maths.
+- Fixed `test_app_loads_with_banner_and_no_exception` ("'int' object has no attribute 'items'").
+- `run_chamber_comparison` returns an empty summary when run with no summary seeds (canonical-only
+  interactive run) instead of raising IndexError.
+- Report (`scripts/build_report.py`): dedicated renderers for `chamber_comparison` and
+  `degradation_recovery`, each row with its source file and JSON path, canonical-seed tables
+  labelled DEMO ONLY. Limitations now state that Wilson intervals on wafer yield assume
+  independent wafers (too narrow, wafers of a lot share the lot effect), that charts are not
+  reset at maintenance, and that maintenance is a fixed PM slot, not alarm-triggered.
+- Regenerated `docs/report/report.md` and `report.html`.
+
+### Tests
+
+- Frozen view renders all three kinds; interactive default run per kind (wall times printed,
+  all < 90 s); unknown-kind fallback; every number in each case table of the report is found in
+  its source JSON (all three cases).
+
+## [Lock consistency check] - 2026-11-22
+
+### Added
+
+- `scripts/check_lock.py`: regenerates the lock files with `uv pip compile --universal
+  --python-version 3.11` into a temp dir and diffs them against the committed ones (header
+  comments ignored); exit 1 with a diff summary if out of sync, `--update` rewrites them.
+- `requirements-external.lock` (`--extra dev --extra external`): separate lock that adds
+  scikit-learn for the SECOM audit; the core `requirements.lock` is unchanged and stays small.
+- CI: `lock-check` job (ubuntu) running `scripts/check_lock.py`; the ubuntu test leg also runs
+  `scripts/license_report.py` and uploads `licenses-linux` as an artifact (resolves the
+  marker-dependent colorama/watchdog entries that read "not installed" on macOS). Not committed.
+
+## [Cluster-aware wafer-yield intervals] - 2026-11-22
+
+### Added
+
+- `fabtwin.yields.anova_icc` (one-way ANOVA intra-cluster correlation of a binary outcome,
+  clipped to [0, 1]) and `fabtwin.yields.cluster_wilson_interval`: the Wilson score interval
+  at the pooled proportion with the effective sample size n_eff = n / DEFF,
+  DEFF = 1 + (m_bar - 1) ICC, lots as clusters (m_bar = sum m_i^2 / n). Chosen over a cluster
+  bootstrap because it is closed form and seed-free, equals Wilson exactly when ICC = 0, and
+  stays informative at p = 0 or 1. `wilson_interval` is unchanged and still available.
+- Tests: hand-computed ICC; ICC = 0 reproduces Wilson exactly (and on independent
+  binomial wafers the median width ratio is within 10 %); all-or-nothing lots give
+  ICC = 1, n_eff = number of lots and the lot-level Wilson interval; coverage on 2000
+  clustered beta-binomial replicates (30 lots x 25 wafers, p = 0.9, ICC = 0.1, seed 123):
+  cluster-aware 0.9385, plain Wilson 0.7365 (test runs in < 0.1 s).
+
+### Changed
+
+- Case layer (`yield_kpis`): `wafer_yield_ci95_lo/hi` is now the cluster-aware interval; the
+  plain Wilson interval is kept as `wafer_yield_wilson_ci95_lo/hi`, with
+  `wafer_yield_icc`, `wafer_yield_design_effect` and `wafer_yield_n_effective`. Lot yield keeps
+  a plain Wilson interval (lots are the independent units). Case 3 rows now also carry the
+  per-window wafer-yield intervals (`<window>_wafer_yield_ci95_*`,
+  `<window>_wafer_yield_wilson_ci95_*`, `<window>_wafer_yield_design_effect`).
+- Dashboard Case 2 table and the report's Case 2 canonical table show both intervals and the
+  DEFF; README, report limitations and interview notes describe the fix instead of the
+  "Wilson is too narrow" caveat.
+- Cases regenerated. Compared programmatically with the previous `summary.json` and
+  `results.csv`: apart from run_id / timestamp_utc / git_sha / wall_time_s, the only changed
+  values are the Case 2 canonical `wafer_yield_ci95_lo/hi`; all other KPIs are identical and
+  the new keys are additions.
+- Case 2 CH-B, canonical seed 42 (`cases/tool-chamber-comparison/summary.json`
+  `canonical.kpis[1]`), wafer yield 0.984:
+  - before (plain Wilson, `wafer_yield_wilson_ci95_lo/hi`): [0.975415, 0.989619],
+    width 0.014204
+  - after (lots as clusters, `wafer_yield_ci95_lo/hi`): [0.960445, 0.993621], width 0.033176
+    (`wafer_yield_icc` 0.156336, `wafer_yield_design_effect` 4.752066,
+    `wafer_yield_n_effective` 263.043478 of 1250 wafers); about 2.3x wider.
+  - CH-A (wafer yield 1.0, no failing wafer, ICC 0) is unchanged: [0.996936, 1.0].
+
+## [Lock check pinned in time] - 2026-12-03
+
+### Fixed
+
+- The first CI run of `lock-check` (2026-12-03) failed with 16 changed lines per lock although
+  `pyproject.toml` had not changed: the check re-resolved against the current PyPI, which by
+  then had newer pandas, streamlit, packaging and others. Resolution is now pinned with
+  `uv pip compile --exclude-newer <cutoff>`, the cutoff recorded in `requirements.cutoff`
+  (`2026-11-22T01:30:00Z`, verified to reproduce both committed locks exactly).
+  `scripts/check_lock.py --update` moves the cutoff to the current time and rewrites the locks.
+
+## [SECOM audit run on the real data] - 2026-12-03
+
+### Added
+
+- `evidence/secom-audit.json`: the SECOM methodology audit run on the real UCI data (1567 runs x
+  590 features, 104 fails) under the frozen protocol (sha256 `292f1018...`, `conformant: true`),
+  4.5 min on the dev Mac. Input file hashes recorded in `evidence/secom-data.sha256`; the raw data
+  is not committed. Both files are now tracked (`.gitignore` exceptions).
+- Report §5 renders a dedicated SECOM table (mean (sd) over 25 folds per variant x model) and
+  the wrong-vs-correct contrasts, all read from the JSON. Headline: honest random forest PR-AUC
+  0.204 vs no-skill 0.066 (ROC-AUC 0.745, F1 0.234); the accuracy framing scores 0.934 = the
+  all-pass classifier with recall 0; supervised selection outside CV inflates logistic-regression
+  PR-AUC 0.170 -> 0.201; tuning the threshold on the test fold inflates random-forest F1
+  0.234 -> 0.302.
+- README, release checklist and notes, interview docs updated (SECOM run; LAM9600 still not
+  run; Docker image built and smoke-tested in CI run 47045352026). One SECOM resume-bullet
+  candidate with exact JSON paths.
+
+### Fixed
+
+- `build_report._f` stripped trailing zeros from integers when called with zero decimals
+  (`10` printed as `1`); only the new SECOM cost-ratio line used zero decimals. Test added.
+
+## [LAM 9600 run on the real data] - 2026-12-03
+
+### Added
+
+- Converter support for the verified layout of Eigenvector's `MACHINE_Data.mat`
+  (`extract_lamdata`): `LAMDATA.calibration` (108 normal) / `.test` (21 faulty) cell arrays of
+  time x 21 matrices; experiment and run order from the wafer name; the non-sensor columns
+  `Time` and `Step Number` dropped (19 sensors); `lam9600_meta.json` records sensors, fault
+  names and the source hash. The earlier auto-detect path remains as a fallback.
+- The analysis config was frozen and its sha256 committed (`37f8d28`,
+  `evidence/lam9600-config.sha256`) before `scripts/lam9600_compare.py` first ran on the real
+  data. Input hash: `evidence/lam9600-data.sha256`. Raw data not committed.
+- `evidence/lam9600-comparison.json` (tracked) and a dedicated report section: per experiment,
+  classical vs calibrated limits, never pooled. With calibrated limits PCA-SPE detects
+  0.89 / 1.00 / 1.00 of faulty wafers at false-alarm rates 0.12 / 0.11 / 0.42 (experiments
+  29 / 31 / 33); classical SPE limits flag nearly all normal wafers because Phase I has fewer
+  wafers (17-18) than sensors (19); the any-sensor EWMA/CUSUM rule flags 0.95-1.00 of normal
+  wafers. Drift between experiments is 4-13 sigma, so a model must be fitted per experiment.
+- `stationarity_diagnostics` (added after the first run, describes the data and changes no
+  result): 1-2 of 19 sensors per experiment have later normal wafers more than 2 Phase I sigmas
+  from Phase I, which explains the univariate false alarms; carry-over from interleaved faulty
+  wafers does not (about one scored normal wafer per experiment follows a fault). An earlier
+  draft explanation ("within-experiment drift") held for experiment 29 only and was replaced.
+- Report renderers fall back to the generic field table when an evidence file lacks the
+  expected structure. README, release checklist/notes and interview docs updated; one LAM 9600
+  resume-bullet candidate with exact JSON paths.
