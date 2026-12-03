@@ -574,9 +574,7 @@ def extract_lamdata(mat: Mapping[str, Any]) -> tuple[list[LamDataWafer], list[st
                 raise Lam9600LayoutError(f"{name.strip()}: shape {arr.shape}")
             exp, num = parse(name)
             out.append(
-                LamDataWafer(
-                    name.strip(), exp, num, label, fl[i] if fl else None, arr[:, keep]
-                )
+                LamDataWafer(name.strip(), exp, num, label, fl[i] if fl else None, arr[:, keep])
             )
     names_seen = [(w.experiment, w.number) for w in out]
     if len(set(names_seen)) != len(names_seen):
