@@ -30,6 +30,9 @@ Evaluation protocol (frozen in configs/external/lam9600.toml):
 from __future__ import annotations
 
 import csv
+import hashlib
+import json
+import re
 import tomllib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -513,6 +516,75 @@ def extract_wafers_from_mat(
     return series, (lab != 0).astype(int), exp.astype(int)
 
 
+# Columns of the Eigenvector file that are not sensor readings: the time stamp and the recipe
+# step number. They are dropped before any feature is computed (decided before the first real
+# run; see configs/external/lam9600.toml).
+NON_SENSOR_COLUMNS = ("Time", "Step Number")
+_WAFER_NAME = re.compile(r"^l(\d{2})(\d{2,})\.txm$")
+
+
+@dataclass(frozen=True)
+class LamDataWafer:
+    name: str  # e.g. "l2915.txm"
+    experiment: int  # 29 / 31 / 33, from the name
+    number: int  # wafer number within the experiment, from the name (run order)
+    label: int  # 0 = calibration (normal), 1 = test (faulty)
+    fault: str | None  # fault description for test wafers
+    series: np.ndarray  # time x sensors, non-sensor columns removed
+
+
+def extract_lamdata(mat: Mapping[str, Any]) -> tuple[list[LamDataWafer], list[str]]:
+    """The layout of Eigenvector's MACHINE_Data.mat, verified against the real file on
+    2026-12-03: a struct `LAMDATA` with `calibration` (108 normal wafers) and `test` (21
+    faulty wafers) cell arrays of time x 21 matrices, `calib_names` / `test_names` such as
+    "l2915.txm" (experiment 29, wafer 15), `fault_names` and `variables`.
+
+    Returns wafers sorted by (experiment, wafer number) - the run order - and the names of
+    the sensor columns kept."""
+    if "LAMDATA" not in mat:
+        raise Lam9600LayoutError("no LAMDATA struct in the file")
+    d = mat["LAMDATA"]
+    need = ("calibration", "calib_names", "test", "test_names", "fault_names", "variables")
+    missing = [f for f in need if not hasattr(d, f)]
+    if missing:
+        raise Lam9600LayoutError(f"LAMDATA lacks fields {missing}")
+    variables = [str(v).strip() for v in np.atleast_1d(d.variables)]
+    drop = [variables.index(c) for c in NON_SENSOR_COLUMNS if c in variables]
+    keep = [j for j in range(len(variables)) if j not in drop]
+
+    def parse(name: str) -> tuple[int, int]:
+        m = _WAFER_NAME.match(name.strip())
+        if not m:
+            raise Lam9600LayoutError(f"unexpected wafer name {name!r}")
+        return int(m.group(1)), int(m.group(2))
+
+    out: list[LamDataWafer] = []
+    groups = (
+        (d.calibration, d.calib_names, None, 0),
+        (d.test, d.test_names, d.fault_names, 1),
+    )
+    for cells, names, faults, label in groups:
+        cells, names = list(np.atleast_1d(cells)), [str(n) for n in np.atleast_1d(names)]
+        if len(cells) != len(names):
+            raise Lam9600LayoutError("wafer and name counts differ")
+        fl = [str(f).strip() for f in np.atleast_1d(faults)] if faults is not None else None
+        for i, (cell, name) in enumerate(zip(cells, names, strict=True)):
+            arr = np.asarray(cell, dtype=float)
+            if arr.ndim != 2 or arr.shape[1] != len(variables):
+                raise Lam9600LayoutError(f"{name.strip()}: shape {arr.shape}")
+            exp, num = parse(name)
+            out.append(
+                LamDataWafer(
+                    name.strip(), exp, num, label, fl[i] if fl else None, arr[:, keep]
+                )
+            )
+    names_seen = [(w.experiment, w.number) for w in out]
+    if len(set(names_seen)) != len(names_seen):
+        raise Lam9600LayoutError("duplicate wafer names")
+    out.sort(key=lambda w: (w.experiment, w.number))
+    return out, [variables[j] for j in keep]
+
+
 def convert_mat(
     mat_path: Path,
     out_dir: Path,
@@ -521,15 +593,50 @@ def convert_mat(
     labels: Sequence[str] | None = None,
     experiments: Sequence[str] | None = None,
 ) -> dict[int, Path]:
-    """Convert a LAM 9600 .mat file to one tidy CSV per experiment in `out_dir`."""
+    """Convert a LAM 9600 .mat file to one tidy CSV per experiment in `out_dir`.
+
+    Eigenvector's LAMDATA layout is read by `extract_lamdata` (wafer ids keep the original
+    names, wafers are in run order, `lam9600_meta.json` records sensors, faults and the source
+    file hash). Any other layout falls back to the introspecting `extract_wafers_from_mat`."""
     from scipy.io import loadmat
 
     mat = loadmat(str(mat_path), squeeze_me=True, struct_as_record=False)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written: dict[int, Path] = {}
+    if "LAMDATA" in mat and not (wafers or labels or experiments):
+        lam, sensors = extract_lamdata(mat)
+        for e in sorted({w.experiment for w in lam}):
+            ws = [w for w in lam if w.experiment == e]
+            path = out_dir / f"lam9600_exp{e}.csv"
+            write_experiment_csv(
+                path,
+                [w.name.removesuffix(".txm") for w in ws],
+                [w.label for w in ws],
+                [w.series for w in ws],
+            )
+            written[e] = path
+        meta = {
+            "source": mat_path.name,
+            "source_sha256": hashlib.sha256(mat_path.read_bytes()).hexdigest(),
+            "layout": "LAMDATA (Eigenvector MACHINE_Data.mat)",
+            "dropped_columns": list(NON_SENSOR_COLUMNS),
+            "sensors": {f"sensor_{j + 1:02d}": s for j, s in enumerate(sensors)},
+            "wafers": [
+                {
+                    "id": w.name.removesuffix(".txm"),
+                    "experiment": w.experiment,
+                    "label": w.label,
+                    "fault": w.fault,
+                    "n_samples": int(w.series.shape[0]),
+                }
+                for w in lam
+            ],
+        }
+        (out_dir / "lam9600_meta.json").write_text(json.dumps(meta, indent=2))
+        return written
     series, lab, exp = extract_wafers_from_mat(
         mat, wafers=wafers, labels=labels, experiments=experiments
     )
-    out_dir.mkdir(parents=True, exist_ok=True)
-    written: dict[int, Path] = {}
     for e in sorted({int(x) for x in exp}):
         idx = [i for i in range(len(series)) if exp[i] == e]
         path = out_dir / f"lam9600_exp{e}.csv"

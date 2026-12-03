@@ -1,5 +1,14 @@
 # LAM 9600 metal etch benchmark (Wise et al.; Eigenvector Research). Frozen evaluation rules.
 # The real data are NOT in this repository; see scripts/lam9600_compare.py for how to obtain them.
+#
+# Frozen 2026-12-03 BEFORE the first comparison on the real data (sha256 of this file is in
+# evidence/lam9600-config.sha256 and was committed before scripts/lam9600_compare.py ran).
+# Verified real layout (MACHINE_Data.mat, Eigenvector): LAMDATA.calibration = 108 normal wafers,
+# LAMDATA.test = 21 faulty wafers, each time x 21 columns; experiment and run order from the wafer
+# name (l2915 = experiment 29, wafer 15). Only recipe steps 4 and 5 (main etch) are in the file.
+# The columns "Time" and "Step Number" are not sensors and are dropped (19 sensors remain);
+# no sensor is constant within any experiment's Phase I, so none is dropped for that reason.
+# Phase I sizes that follow from [split] below: 17 (exp 29), 18 (exp 31), 18 (exp 33).
 
 [features]
 # "mean": one value per wafer per sensor = mean over the wafer's time series.

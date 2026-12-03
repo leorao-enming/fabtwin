@@ -17,6 +17,9 @@ evidence/*.json
 !evidence/secom-protocol.sha256
 !evidence/secom-data.sha256
 !evidence/secom-audit.json
+!evidence/lam9600-config.sha256
+!evidence/lam9600-data.sha256
+!evidence/lam9600-comparison.json
 cases/*/results/
 
 .DS_Store
