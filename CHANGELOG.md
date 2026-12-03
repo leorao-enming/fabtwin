@@ -785,3 +785,26 @@ CI job. No demo video exists, and the SECOM / LAM9600 real-data runs have not be
   `uv pip compile --exclude-newer <cutoff>`, the cutoff recorded in `requirements.cutoff`
   (`2026-11-22T01:30:00Z`, verified to reproduce both committed locks exactly).
   `scripts/check_lock.py --update` moves the cutoff to the current time and rewrites the locks.
+
+## [SECOM audit run on the real data] - 2026-12-03
+
+### Added
+
+- `evidence/secom-audit.json`: the SECOM methodology audit run on the real UCI data (1567 runs x
+  590 features, 104 fails) under the frozen protocol (sha256 `292f1018...`, `conformant: true`),
+  4.5 min on the dev Mac. Input file hashes recorded in `evidence/secom-data.sha256`; the raw data
+  is not committed. Both files are now tracked (`.gitignore` exceptions).
+- Report §5 renders a dedicated SECOM table (mean (sd) over 25 folds per variant x model) and
+  the wrong-vs-correct contrasts, all read from the JSON. Headline: honest random forest PR-AUC
+  0.204 vs no-skill 0.066 (ROC-AUC 0.745, F1 0.234); the accuracy framing scores 0.934 = the
+  all-pass classifier with recall 0; supervised selection outside CV inflates logistic-regression
+  PR-AUC 0.170 -> 0.201; tuning the threshold on the test fold inflates random-forest F1
+  0.234 -> 0.302.
+- README, release checklist and notes, interview docs updated (SECOM run; LAM9600 still not
+  run; Docker image built and smoke-tested in CI run 47045352026). One SECOM resume-bullet
+  candidate with exact JSON paths.
+
+### Fixed
+
+- `build_report._f` stripped trailing zeros from integers when called with zero decimals
+  (`10` printed as `1`); only the new SECOM cost-ratio line used zero decimals. Test added.

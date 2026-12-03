@@ -81,7 +81,11 @@ def _f(x: Any, nd: int = 2) -> str:
     if isinstance(x, bool):
         return str(x)
     if isinstance(x, (int, float)):
-        return f"{x:.{nd}f}".rstrip("0").rstrip(".") if isinstance(x, float) else str(x)
+        if not isinstance(x, float):
+            return str(x)
+        s = f"{x:.{nd}f}"
+        # strip trailing zeros only after a decimal point ("10" with nd=0 must stay "10")
+        return s.rstrip("0").rstrip(".") if "." in s else s
     return str(x)
 
 
@@ -447,6 +451,88 @@ def adr_digest(root: Path) -> list[str]:
 
 
 # ---------------------------------------------------------------- external chapter
+SECOM_METRICS = ("pr_auc", "lift", "roc_auc", "accuracy", "recall", "f1", "cost")
+
+
+def render_secom(data: dict[str, Any], rel: str) -> list[str]:
+    """SECOM audit: one row per variant x model (mean +/- sd over the CV folds), then the
+    side-by-side contrasts the protocol asks for. Every number is read from `data`."""
+    proto, d, triv, var = data["protocol"], data["data"], data["trivial"], data["variants"]
+    cfg = proto["config"]
+    lines = [
+        f"Protocol `{proto['path']}` sha256 `{proto['sha256']}` "
+        f"(conformant: {proto['conformant']}); data {d['n_rows']} runs x {d['n_features']} "
+        f"features, {d['n_fail']} fails, prevalence {_f(d['prevalence'], 4)} "
+        f"(`{rel}` `data`). Input file hashes: `evidence/secom-data.sha256`.",
+        "",
+        f"Repeated stratified {cfg['n_splits']}-fold x {cfg['n_repeats']}; "
+        f"cost ratio FN:FP = {_f(cfg['cost_fn'], 0)}:{_f(cfg['cost_fp'], 0)}. "
+        f"No-skill references: PR-AUC = prevalence {_f(triv['prevalence'], 4)}, "
+        f"all-pass accuracy {_f(triv['all_pass_accuracy'], 4)}, all-pass cost "
+        f"{_f(triv['all_pass_cost'], 4)} (`{rel}` `trivial`).",
+        "",
+        "Mean (sd) over folds; source of each row: "
+        f"`{rel}` `variants.<variant>.<model>.summary.<metric>`.",
+        "",
+        "| variant | model | " + " | ".join(SECOM_METRICS) + " |",
+        "|---|---|" + "---|" * len(SECOM_METRICS),
+    ]
+    for vname, models in var.items():
+        for mname, res in models.items():
+            s = res["summary"]
+            cells = [f"{_f(s[m]['mean'], 3)} ({_f(s[m]['std'], 3)})" for m in SECOM_METRICS]
+            lines.append(f"| {vname} | {mname} | " + " | ".join(cells) + " |")
+
+    def mean(v: str, m: str, metric: str) -> float:
+        return float(var[v][m]["summary"][metric]["mean"])
+
+    lines += ["", "What the wrong evaluations show (all numbers from the table above):", ""]
+    if "wrong_accuracy" in var and "rf" in var["wrong_accuracy"]:
+        lines.append(
+            f"- **Accuracy:** the random forest at a 0.5 threshold scores accuracy "
+            f"{_f(mean('wrong_accuracy', 'rf', 'accuracy'), 3)} - the all-pass classifier's "
+            f"{_f(triv['all_pass_accuracy'], 3)} - with recall "
+            f"{_f(mean('wrong_accuracy', 'rf', 'recall'), 3)}: it flags no failing wafer."
+        )
+    if "correct" in var and "rf" in var["correct"]:
+        lines.append(
+            f"- **ROC-AUC vs PR-AUC:** the same honest random forest has ROC-AUC "
+            f"{_f(mean('correct', 'rf', 'roc_auc'), 3)} but PR-AUC "
+            f"{_f(mean('correct', 'rf', 'pr_auc'), 3)} against a no-skill "
+            f"{_f(triv['prevalence'], 3)}; at the cost-chosen threshold recall is "
+            f"{_f(mean('correct', 'rf', 'recall'), 3)}, precision "
+            f"{_f(mean('correct', 'rf', 'precision'), 3)}."
+        )
+    if "wrong_leak_select" in var and "correct_select" in var:
+        for m in var["wrong_leak_select"]:
+            if m in var["correct_select"]:
+                lines.append(
+                    f"- **Supervised feature selection before CV ({m}):** PR-AUC "
+                    f"{_f(mean('wrong_leak_select', m, 'pr_auc'), 3)} vs "
+                    f"{_f(mean('correct_select', m, 'pr_auc'), 3)} with selection inside "
+                    "each training fold."
+                )
+    if "wrong_leak_preprocess" in var and "correct" in var:
+        for m in var["wrong_leak_preprocess"]:
+            if m in var["correct"]:
+                lines.append(
+                    f"- **Unsupervised preprocessing before CV ({m}):** PR-AUC "
+                    f"{_f(mean('wrong_leak_preprocess', m, 'pr_auc'), 3)} vs "
+                    f"{_f(mean('correct', m, 'pr_auc'), 3)} (small effect, as expected for "
+                    "label-free steps)."
+                )
+    if "wrong_threshold_on_test" in var and "correct" in var:
+        for m in var["wrong_threshold_on_test"]:
+            if m in var["correct"]:
+                lines.append(
+                    f"- **Threshold tuned on the test fold ({m}):** F1 "
+                    f"{_f(mean('wrong_threshold_on_test', m, 'f1'), 3)} vs "
+                    f"{_f(mean('correct', m, 'f1'), 3)} with the threshold chosen inside "
+                    "the training fold."
+                )
+    return lines
+
+
 def external_chapter(root: Path) -> list[str]:
     lines = [
         "SECOM is a methodology audit (frozen protocol `docs/secom-protocol.md`); LAM9600 is a "
@@ -462,6 +548,8 @@ def external_chapter(root: Path) -> list[str]:
         p = root / rel
         if not p.exists():
             lines.append(f"**Not run yet - data not obtained.** (`{rel}` absent.)")
+        elif rel.endswith("secom-audit.json"):
+            lines += render_secom(_load(p), rel)
         else:
             data = _load(p)
             lines.append(f"Evidence file `{rel}` is present. Numeric fields:")

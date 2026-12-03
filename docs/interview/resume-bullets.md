@@ -5,7 +5,9 @@ code, rerun the commands, and be able to explain each bullet in your own words (
 synthetic data) before using it. Every number below is copied exactly from a frozen
 `summary.json` produced by `make cases` (30 seeds, 2000-2029, synthetic simulator data); the
 JSON path is given so you can verify it. Rounded values in a bullet are marked and the exact
-value is listed. Do not add SECOM or LAM9600 numbers: no real-data run exists.
+value is listed. Do not add LAM9600 numbers: no real-data run exists. SECOM numbers come from
+`evidence/secom-audit.json` (`V` = its `"variants"` key) and are cross-validation means over 25
+folds of the real UCI data, not simulator results.
 
 Paths are relative to the repo root. `S` = the top-level `"summary"` key of the file.
 
@@ -47,12 +49,22 @@ Paths are relative to the repo root. `S` = the top-level `"summary"` key of the 
    - `S["windows"]["degraded"]["dppm"]["median"]` = 5474.666667 (5475 rounded); `S["windows"]["post_maintenance"]["dppm"]["median"]` = 3981.333333 (3981 rounded)
    - `S["before_after"]["post_ppk_above_degraded"]["count"]` = 28 of `n` = 30
 
+6. Ran a frozen-protocol methodology audit on the real UCI SECOM wafer data (1567 runs, 104
+   fails): a properly cross-validated random forest reaches PR-AUC 0.20 against a no-skill
+   0.066, while the "accuracy" framing scores 0.934 with recall 0 (it flags no failing
+   wafer); supervised feature selection outside CV inflates logistic-regression PR-AUC from
+   0.17 to 0.20.
+   - `evidence/secom-audit.json` `V["correct"]["rf"]["summary"]["pr_auc"]["mean"]` = 0.204339 (0.20 rounded); `data.prevalence` = 0.066369
+   - `V["wrong_accuracy"]["rf"]["summary"]["accuracy"]["mean"]` = 0.933632; `...["recall"]["mean"]` = 0.0
+   - `V["correct_select"]["logreg"]["summary"]["pr_auc"]["mean"]` = 0.169526; `V["wrong_leak_select"]["logreg"]["summary"]["pr_auc"]["mean"]` = 0.20126
+   - Real data, but say it is a methodology audit, not a deployed model; the honest result is weak (F1 0.23).
+
 ## Non-numeric bullets (no number to verify)
 
 - Implemented Phase I/II-separated SPC with immutable frozen limits, NIST-handbook known-answer
   tests, and a detection-scoring API that credits only alarms during the active fault.
-- Designed a frozen, hash-checked methodology-audit protocol for the SECOM dataset (pipeline
-  and tests only; real data not yet run).
+- Designed a frozen, hash-checked methodology-audit protocol for the SECOM dataset and froze it
+  (sha256 recorded) before any real data was read.
 
 ## Before you use any of these
 

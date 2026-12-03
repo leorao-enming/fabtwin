@@ -15,6 +15,8 @@ evidence/*.json
 !evidence/validation-summary.schema.json
 !evidence/case-manifest.schema.json
 !evidence/secom-protocol.sha256
+!evidence/secom-data.sha256
+!evidence/secom-audit.json
 cases/*/results/
 
 .DS_Store

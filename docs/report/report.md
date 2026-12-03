@@ -210,7 +210,39 @@ SECOM is a methodology audit (frozen protocol `docs/secom-protocol.md`); LAM9600
 
 ### SECOM methodology audit
 
-**Not run yet - data not obtained.** (`evidence/secom-audit.json` absent.)
+Protocol `docs/secom-protocol.md` sha256 `292f1018e4a30b191e87d1a8f90970a55802d2f58faceea75da0749417e7d99f` (conformant: True); data 1567 runs x 590 features, 104 fails, prevalence 0.0664 (`evidence/secom-audit.json` `data`). Input file hashes: `evidence/secom-data.sha256`.
+
+Repeated stratified 5-fold x 5; cost ratio FN:FP = 10:1. No-skill references: PR-AUC = prevalence 0.0664, all-pass accuracy 0.9336, all-pass cost 0.6637 (`evidence/secom-audit.json` `trivial`).
+
+Mean (sd) over folds; source of each row: `evidence/secom-audit.json` `variants.<variant>.<model>.summary.<metric>`.
+
+| variant | model | pr_auc | lift | roc_auc | accuracy | recall | f1 | cost |
+|---|---|---|---|---|---|---|---|---|
+| correct | logreg | 0.153 (0.048) | 2.302 (0.724) | 0.667 (0.056) | 0.791 (0.072) | 0.345 (0.17) | 0.178 (0.06) | 0.585 (0.068) |
+| correct | rf | 0.204 (0.053) | 3.08 (0.799) | 0.745 (0.039) | 0.757 (0.073) | 0.401 (0.169) | 0.234 (0.062) | 0.493 (0.083) |
+| correct_select | logreg | 0.17 (0.053) | 2.556 (0.823) | 0.714 (0.04) | 0.738 (0.062) | 0.521 (0.163) | 0.227 (0.057) | 0.509 (0.06) |
+| correct_select | rf | 0.174 (0.052) | 2.626 (0.796) | 0.72 (0.04) | 0.761 (0.065) | 0.398 (0.153) | 0.22 (0.05) | 0.539 (0.058) |
+| wrong_accuracy | logreg | 0.153 (0.048) | 2.302 (0.724) | 0.667 (0.056) | 0.798 (0.024) | 0.355 (0.113) | 0.189 (0.058) | 0.587 (0.077) |
+| wrong_accuracy | rf | 0.204 (0.053) | 3.08 (0.799) | 0.745 (0.039) | 0.934 (0.001) | 0 (0) | 0 (0) | 0.664 (0.013) |
+| wrong_roc_auc | logreg | 0.153 (0.048) | 2.302 (0.724) | 0.667 (0.056) | 0.791 (0.072) | 0.345 (0.17) | 0.178 (0.06) | 0.585 (0.068) |
+| wrong_roc_auc | rf | 0.204 (0.053) | 3.08 (0.799) | 0.745 (0.039) | 0.757 (0.073) | 0.401 (0.169) | 0.234 (0.062) | 0.493 (0.083) |
+| wrong_leak_preprocess | logreg | 0.16 (0.06) | 2.407 (0.897) | 0.668 (0.055) | 0.777 (0.085) | 0.324 (0.14) | 0.179 (0.065) | 0.606 (0.064) |
+| wrong_leak_preprocess | rf | 0.202 (0.057) | 3.043 (0.858) | 0.739 (0.042) | 0.747 (0.064) | 0.41 (0.2) | 0.226 (0.06) | 0.509 (0.072) |
+| wrong_leak_select | logreg | 0.201 (0.057) | 3.033 (0.866) | 0.747 (0.031) | 0.744 (0.03) | 0.526 (0.162) | 0.244 (0.052) | 0.478 (0.049) |
+| wrong_leak_select | rf | 0.178 (0.051) | 2.679 (0.775) | 0.73 (0.041) | 0.758 (0.056) | 0.472 (0.145) | 0.243 (0.046) | 0.505 (0.059) |
+| wrong_threshold_on_test | logreg | 0.153 (0.048) | 2.302 (0.724) | 0.667 (0.056) | 0.773 (0.111) | 0.446 (0.187) | 0.24 (0.042) | 0.523 (0.049) |
+| wrong_threshold_on_test | rf | 0.204 (0.053) | 3.08 (0.799) | 0.745 (0.039) | 0.783 (0.069) | 0.52 (0.171) | 0.302 (0.053) | 0.428 (0.055) |
+
+What the wrong evaluations show (all numbers from the table above):
+
+- **Accuracy:** the random forest at a 0.5 threshold scores accuracy 0.934 - the all-pass classifier's 0.934 - with recall 0: it flags no failing wafer.
+- **ROC-AUC vs PR-AUC:** the same honest random forest has ROC-AUC 0.745 but PR-AUC 0.204 against a no-skill 0.066; at the cost-chosen threshold recall is 0.401, precision 0.175.
+- **Supervised feature selection before CV (logreg):** PR-AUC 0.201 vs 0.17 with selection inside each training fold.
+- **Supervised feature selection before CV (rf):** PR-AUC 0.178 vs 0.174 with selection inside each training fold.
+- **Unsupervised preprocessing before CV (logreg):** PR-AUC 0.16 vs 0.153 (small effect, as expected for label-free steps).
+- **Unsupervised preprocessing before CV (rf):** PR-AUC 0.202 vs 0.204 (small effect, as expected for label-free steps).
+- **Threshold tuned on the test fold (logreg):** F1 0.24 vs 0.178 with the threshold chosen inside the training fold.
+- **Threshold tuned on the test fold (rf):** F1 0.302 vs 0.234 with the threshold chosen inside the training fold.
 
 ### LAM9600 comparison
 
@@ -241,9 +273,9 @@ Limitations:
 
 | item | value | source |
 |---|---|---|
-| validation git SHA | `53a385223e9e234e666e12e366de724ce0aa9dae` | `evidence/validation-summary.json` `git_sha` |
-| validation run id | `validate-20261122T013006Z` | `evidence/validation-summary.json` `run_id` |
-| validation timestamp (copied) | 2026-11-22T01:30:06.330823+00:00 | `evidence/validation-summary.json` `timestamp_utc` |
+| validation git SHA | `326233ea1ba0958720c2e58e18817ffa98090541` | `evidence/validation-summary.json` `git_sha` |
+| validation run id | `validate-20261203T055149Z` | `evidence/validation-summary.json` `run_id` |
+| validation timestamp (copied) | 2026-12-03T05:51:49.908164+00:00 | `evidence/validation-summary.json` `timestamp_utc` |
 | validation mandatory checks | PASS | `evidence/validation-summary.json` `checks` |
 | chamber-drift git SHA | `6ebda2bfe47e68251852fb25d4149c6cd6a9b7a6` | `cases/chamber-drift/summary.json` `manifest.git_sha` |
 | chamber-drift config hash | `sha256:b9cc5c06470f2239d0cbc4b2edc6006457e427c783ce1d97cc79a97769da778a` | `cases/chamber-drift/summary.json` `config_hash` |

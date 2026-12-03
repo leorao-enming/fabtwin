@@ -161,7 +161,37 @@
 <h2>5. External Validation &amp; Methodology Audit</h2>
 <p>SECOM is a methodology audit (frozen protocol <code>docs/secom-protocol.md</code>); LAM9600 is a comparison against a public etch dataset. Neither is a claim about the synthetic cases.</p>
 <h3>SECOM methodology audit</h3>
-<p><strong>Not run yet - data not obtained.</strong> (<code>evidence/secom-audit.json</code> absent.)</p>
+<p>Protocol <code>docs/secom-protocol.md</code> sha256 <code>292f1018e4a30b191e87d1a8f90970a55802d2f58faceea75da0749417e7d99f</code> (conformant: True); data 1567 runs x 590 features, 104 fails, prevalence 0.0664 (<code>evidence/secom-audit.json</code> <code>data</code>). Input file hashes: <code>evidence/secom-data.sha256</code>.</p>
+<p>Repeated stratified 5-fold x 5; cost ratio FN:FP = 10:1. No-skill references: PR-AUC = prevalence 0.0664, all-pass accuracy 0.9336, all-pass cost 0.6637 (<code>evidence/secom-audit.json</code> <code>trivial</code>).</p>
+<p>Mean (sd) over folds; source of each row: <code>evidence/secom-audit.json</code> <code>variants.&lt;variant&gt;.&lt;model&gt;.summary.&lt;metric&gt;</code>.</p>
+<table>
+<tr><th>variant</th><th>model</th><th>pr_auc</th><th>lift</th><th>roc_auc</th><th>accuracy</th><th>recall</th><th>f1</th><th>cost</th></tr>
+<tr><td>correct</td><td>logreg</td><td>0.153 (0.048)</td><td>2.302 (0.724)</td><td>0.667 (0.056)</td><td>0.791 (0.072)</td><td>0.345 (0.17)</td><td>0.178 (0.06)</td><td>0.585 (0.068)</td></tr>
+<tr><td>correct</td><td>rf</td><td>0.204 (0.053)</td><td>3.08 (0.799)</td><td>0.745 (0.039)</td><td>0.757 (0.073)</td><td>0.401 (0.169)</td><td>0.234 (0.062)</td><td>0.493 (0.083)</td></tr>
+<tr><td>correct_select</td><td>logreg</td><td>0.17 (0.053)</td><td>2.556 (0.823)</td><td>0.714 (0.04)</td><td>0.738 (0.062)</td><td>0.521 (0.163)</td><td>0.227 (0.057)</td><td>0.509 (0.06)</td></tr>
+<tr><td>correct_select</td><td>rf</td><td>0.174 (0.052)</td><td>2.626 (0.796)</td><td>0.72 (0.04)</td><td>0.761 (0.065)</td><td>0.398 (0.153)</td><td>0.22 (0.05)</td><td>0.539 (0.058)</td></tr>
+<tr><td>wrong_accuracy</td><td>logreg</td><td>0.153 (0.048)</td><td>2.302 (0.724)</td><td>0.667 (0.056)</td><td>0.798 (0.024)</td><td>0.355 (0.113)</td><td>0.189 (0.058)</td><td>0.587 (0.077)</td></tr>
+<tr><td>wrong_accuracy</td><td>rf</td><td>0.204 (0.053)</td><td>3.08 (0.799)</td><td>0.745 (0.039)</td><td>0.934 (0.001)</td><td>0 (0)</td><td>0 (0)</td><td>0.664 (0.013)</td></tr>
+<tr><td>wrong_roc_auc</td><td>logreg</td><td>0.153 (0.048)</td><td>2.302 (0.724)</td><td>0.667 (0.056)</td><td>0.791 (0.072)</td><td>0.345 (0.17)</td><td>0.178 (0.06)</td><td>0.585 (0.068)</td></tr>
+<tr><td>wrong_roc_auc</td><td>rf</td><td>0.204 (0.053)</td><td>3.08 (0.799)</td><td>0.745 (0.039)</td><td>0.757 (0.073)</td><td>0.401 (0.169)</td><td>0.234 (0.062)</td><td>0.493 (0.083)</td></tr>
+<tr><td>wrong_leak_preprocess</td><td>logreg</td><td>0.16 (0.06)</td><td>2.407 (0.897)</td><td>0.668 (0.055)</td><td>0.777 (0.085)</td><td>0.324 (0.14)</td><td>0.179 (0.065)</td><td>0.606 (0.064)</td></tr>
+<tr><td>wrong_leak_preprocess</td><td>rf</td><td>0.202 (0.057)</td><td>3.043 (0.858)</td><td>0.739 (0.042)</td><td>0.747 (0.064)</td><td>0.41 (0.2)</td><td>0.226 (0.06)</td><td>0.509 (0.072)</td></tr>
+<tr><td>wrong_leak_select</td><td>logreg</td><td>0.201 (0.057)</td><td>3.033 (0.866)</td><td>0.747 (0.031)</td><td>0.744 (0.03)</td><td>0.526 (0.162)</td><td>0.244 (0.052)</td><td>0.478 (0.049)</td></tr>
+<tr><td>wrong_leak_select</td><td>rf</td><td>0.178 (0.051)</td><td>2.679 (0.775)</td><td>0.73 (0.041)</td><td>0.758 (0.056)</td><td>0.472 (0.145)</td><td>0.243 (0.046)</td><td>0.505 (0.059)</td></tr>
+<tr><td>wrong_threshold_on_test</td><td>logreg</td><td>0.153 (0.048)</td><td>2.302 (0.724)</td><td>0.667 (0.056)</td><td>0.773 (0.111)</td><td>0.446 (0.187)</td><td>0.24 (0.042)</td><td>0.523 (0.049)</td></tr>
+<tr><td>wrong_threshold_on_test</td><td>rf</td><td>0.204 (0.053)</td><td>3.08 (0.799)</td><td>0.745 (0.039)</td><td>0.783 (0.069)</td><td>0.52 (0.171)</td><td>0.302 (0.053)</td><td>0.428 (0.055)</td></tr>
+</table>
+<p>What the wrong evaluations show (all numbers from the table above):</p>
+<ul>
+<li><strong>Accuracy:</strong> the random forest at a 0.5 threshold scores accuracy 0.934 - the all-pass classifier's 0.934 - with recall 0: it flags no failing wafer.</li>
+<li><strong>ROC-AUC vs PR-AUC:</strong> the same honest random forest has ROC-AUC 0.745 but PR-AUC 0.204 against a no-skill 0.066; at the cost-chosen threshold recall is 0.401, precision 0.175.</li>
+<li><strong>Supervised feature selection before CV (logreg):</strong> PR-AUC 0.201 vs 0.17 with selection inside each training fold.</li>
+<li><strong>Supervised feature selection before CV (rf):</strong> PR-AUC 0.178 vs 0.174 with selection inside each training fold.</li>
+<li><strong>Unsupervised preprocessing before CV (logreg):</strong> PR-AUC 0.16 vs 0.153 (small effect, as expected for label-free steps).</li>
+<li><strong>Unsupervised preprocessing before CV (rf):</strong> PR-AUC 0.202 vs 0.204 (small effect, as expected for label-free steps).</li>
+<li><strong>Threshold tuned on the test fold (logreg):</strong> F1 0.24 vs 0.178 with the threshold chosen inside the training fold.</li>
+<li><strong>Threshold tuned on the test fold (rf):</strong> F1 0.302 vs 0.234 with the threshold chosen inside the training fold.</li>
+</ul>
 <h3>LAM9600 comparison</h3>
 <p><strong>Not run yet - data not obtained.</strong> (<code>evidence/lam9600-comparison.json</code> absent.)</p>
 <h2>6. Limitations and statistical assumptions</h2>
@@ -187,9 +217,9 @@
 <h2>7. Provenance</h2>
 <table>
 <tr><th>item</th><th>value</th><th>source</th></tr>
-<tr><td>validation git SHA</td><td><code>53a385223e9e234e666e12e366de724ce0aa9dae</code></td><td><code>evidence/validation-summary.json</code> <code>git_sha</code></td></tr>
-<tr><td>validation run id</td><td><code>validate-20261122T013006Z</code></td><td><code>evidence/validation-summary.json</code> <code>run_id</code></td></tr>
-<tr><td>validation timestamp (copied)</td><td>2026-11-22T01:30:06.330823+00:00</td><td><code>evidence/validation-summary.json</code> <code>timestamp_utc</code></td></tr>
+<tr><td>validation git SHA</td><td><code>326233ea1ba0958720c2e58e18817ffa98090541</code></td><td><code>evidence/validation-summary.json</code> <code>git_sha</code></td></tr>
+<tr><td>validation run id</td><td><code>validate-20261203T055149Z</code></td><td><code>evidence/validation-summary.json</code> <code>run_id</code></td></tr>
+<tr><td>validation timestamp (copied)</td><td>2026-12-03T05:51:49.908164+00:00</td><td><code>evidence/validation-summary.json</code> <code>timestamp_utc</code></td></tr>
 <tr><td>validation mandatory checks</td><td>PASS</td><td><code>evidence/validation-summary.json</code> <code>checks</code></td></tr>
 <tr><td>chamber-drift git SHA</td><td><code>6ebda2bfe47e68251852fb25d4149c6cd6a9b7a6</code></td><td><code>cases/chamber-drift/summary.json</code> <code>manifest.git_sha</code></td></tr>
 <tr><td>chamber-drift config hash</td><td><code>sha256:b9cc5c06470f2239d0cbc4b2edc6006457e427c783ce1d97cc79a97769da778a</code></td><td><code>cases/chamber-drift/summary.json</code> <code>config_hash</code></td></tr>

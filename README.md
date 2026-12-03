@@ -2,7 +2,7 @@
 
 Hierarchical synthetic plasma-etch process simulator with SPC / process-capability / fault-diagnostics analytics, built to demonstrate semiconductor manufacturing analytics competency.
 
-**Status: Gates T1-T4 deliverables are implemented and the three case studies have been run (30 seeds each); T5 (release) is being prepared. There is no `v1.0.0` tag yet** — tagging is the owner's decision after the checklist in `docs/release/v1.0.0-checklist.md`. The two external-validation pipelines (SECOM, LAM9600) are written and tested on fixtures, but **the real datasets have not been run**: there are no real-data results in this repository. Docker support exists but the image has not been built on any machine yet (first build is the `docker-smoke` CI job). No demo video exists yet.
+**Status: Gates T1-T4 deliverables are implemented and the three case studies have been run (30 seeds each); T5 (release) is being prepared. There is no `v1.0.0` tag yet** — tagging is the owner's decision after the checklist in `docs/release/v1.0.0-checklist.md`. The SECOM methodology audit has been run on the real UCI data under its frozen protocol (2026-12-03; results in `evidence/secom-audit.json` and the report's external-validation chapter). The LAM9600 pipeline is written and tested on fixtures, but **its real data has not been run**. The Docker image has been built and its smoke test passed in CI (GitHub Actions run 47045352026 (`docker-smoke`, 2026-12-03)); it has not been built on a developer machine. No demo video exists yet.
 
 ## Synthetic data: what this can and cannot tell you
 
@@ -21,7 +21,7 @@ Real-data validation is meant to partly address this (below), but is not done ye
 
 | Dataset | Status |
 |---|---|
-| SECOM (UCI) methodology audit | Pipeline and frozen protocol (`docs/secom-protocol.md`, hash in `evidence/secom-protocol.sha256`) are ready and tested on synthetic fixtures. **Real data not run** — the owner must download the files manually (this project never downloads data) and run `python scripts/secom_audit.py --data-dir <dir>`. |
+| SECOM (UCI) methodology audit | **Run on the real data** (2026-12-03) under the frozen protocol (`docs/secom-protocol.md`, hash in `evidence/secom-protocol.sha256`; input file hashes in `evidence/secom-data.sha256`). Results: `evidence/secom-audit.json`, summarised in `docs/report/report.md` §5. Raw data is not committed; to rerun, download from UCI and run `python scripts/secom_audit.py --data-dir <dir>`. |
 | LAM 9600 metal-etch per-experiment SPC | Pipeline ready (`python scripts/lam9600_convert.py`, `python scripts/lam9600_compare.py`) and tested on fixtures. **Real data not run.** If it cannot be run before release, the documented rollback is to drop LAM9600 from the v1.0.0 claims (see the release checklist). |
 
 Until these are run, do not claim any real-data result for this project.
@@ -35,7 +35,7 @@ Until these are run, do not claim any real-data result for this project.
 - Hierarchical process simulation with explicit fixed/random-effect decomposition (recipe, tool/chamber, lot/wafer, drift, noise)
 - Statistically correct SPC/capability analysis (Phase I/II separation, I-MR/Xbar/EWMA/CUSUM, Cp/Cpk vs Pp/Ppk) and multivariate monitoring (PCA/Hotelling T²/SPE) where univariate charts don't apply
 - Fault injection and detection scoring (detection delay, false alarms, missed events) with honest multi-seed statistics
-- External validation against two real public datasets (SECOM, LAM9600) with an explicit audit of common evaluation mistakes in this space, not just another accuracy number — **pipelines ready, real-data runs pending**
+- External validation against two real public datasets (SECOM, LAM9600) with an explicit audit of common evaluation mistakes in this space, not just another accuracy number — **SECOM run on real data; LAM9600 pipeline ready, real-data run pending**
 
 See the full plan and the differentiation rationale in the Obsidian project vault:
 - `FabTwin & FabChem Overview.md` (roadmap, gates, engineering contract)
@@ -107,7 +107,7 @@ Case results use 30 seeds (2000-2029) and are the only citable numbers; the cano
 | T1 | Simulator + data dictionary + variance-decomposition validation | done `a710bcf` |
 | T2 | SPC + capability (I-MR, EWMA, Xbar-R, Xbar-S, CUSUM, Cp/Cpk/Pp/Ppk, Western Electric rules) | done `bd7efb6` |
 | T3 | Fault detection scoring, three-level yield, DPPM, PCA / T^2 / SPE, calibrated limits | done; review fixes in ADR 0002/0003/0004; **milestone review still open** |
-| T4 | Dashboard + 3 cases + external validation | dashboard, report builder and the 3 cases (30 seeds) done; SECOM and LAM9600 pipelines ready, **real data not run**; milestone review still open |
+| T4 | Dashboard + 3 cases + external validation | dashboard, report builder and the 3 cases (30 seeds) done; SECOM audit run on real data; LAM9600 pipeline ready, **real data not run**; milestone review still open |
 | T5 | v1.0.0 release | **in preparation**: Dockerfile and CI smoke job (never built), licenses list, interview package, release checklist written; demo video, report checksum, real-data runs and the tag itself remain (`docs/release/v1.0.0-checklist.md`) |
 
 "Done" means the gate's own listed deliverable is implemented and tested (see `CHANGELOG.md` for what shipped in which commit). T2 was marked done once prematurely (commit `18d977b`, missing Xbar-S — see `CHANGELOG.md`'s "[T2 fix]" entry) before the gap was found and closed; the SHA above is the corrected one. Every chart/capability formula is checked against a real NIST Engineering Statistics Handbook worked example, with two exceptions that say so in their own test files: Xbar-R (NIST publishes the constants but no full numeric example — checked against a hand-verified fixture) and Xbar-S (NIST publishes no constants table — constants derived from their closed form and cross-checked against textbook values).

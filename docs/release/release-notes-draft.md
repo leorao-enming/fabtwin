@@ -37,7 +37,7 @@ generated technical report. All simulator results are on synthetic data.
 
 - Synthetic data; normal random effects and i.i.d. lots; calibrated limits assume normality;
   Wilson intervals assume independent trials (wafers within a lot are not).
-- No real-data results unless the SECOM/LAM9600 runs are completed (see checklist).
+- Real data: the SECOM methodology audit only (UCI, frozen protocol). LAM9600 has no real-data result unless its run is completed (see checklist).
 - No accounts, database, cloud deployment, streaming, or ML anomaly detection (non-goals).
 
 ## Notes on authorship

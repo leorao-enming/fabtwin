@@ -77,10 +77,39 @@ def test_synthetic_tree_generic_fallback(tmp_path: Path) -> None:
 def test_external_chapter_when_present(tmp_path: Path) -> None:
     _fake_case(tmp_path, "x", "k")
     (tmp_path / "evidence").mkdir()
-    (tmp_path / "evidence" / "secom-audit.json").write_text(json.dumps({"auc": 0.61}))
+    (tmp_path / "evidence" / "lam9600-comparison.json").write_text(json.dumps({"auc": 0.61}))
     md = br.build_markdown(tmp_path)
     assert md.count("Not run yet - data not obtained") == 1
-    assert "`evidence/secom-audit.json` `auc`" in md
+    assert "`evidence/lam9600-comparison.json` `auc`" in md
+
+
+def test_format_keeps_integer_digits() -> None:
+    assert br._f(10.0, 0) == "10"
+    assert br._f(100.0, 0) == "100"
+    assert br._f(0.1500, 3) == "0.15"
+    assert br._f(10.0, 2) == "10"
+
+
+def test_secom_section_numbers_traceable(tmp_path: Path) -> None:
+    src = ROOT / "evidence" / "secom-audit.json"
+    if not src.exists():
+        pytest.skip("SECOM audit evidence not present")
+    _fake_case(tmp_path, "x", "k")
+    (tmp_path / "evidence").mkdir()
+    shutil.copy(src, tmp_path / "evidence" / "secom-audit.json")
+    md = br.build_markdown(tmp_path)
+    data = json.loads(src.read_text())
+    values = [v for _, v in br._flatten_numeric(data)]
+    rows = [
+        ln for ln in md.splitlines() if re.match(r"\| (correct|wrong_)\w* \| (logreg|rf) \|", ln)
+    ]
+    assert len(rows) == sum(len(m) for m in data["variants"].values())
+    for ln in rows:
+        for num in re.findall(r"-?\d+\.?\d*", ln):
+            x = float(num)
+            assert any(abs(x - v) <= 5e-4 for v in values), (num, ln)
+    assert "cost ratio FN:FP = 10:1" in md
+    assert "Not run yet" in md  # LAM9600 still absent in tmp tree
 
 
 def test_deterministic(tmp_path: Path) -> None:

@@ -87,8 +87,8 @@ in a fab".
 
 **12. What would you do differently with real data?** Check normality and autocorrelation
 first, use time-ordered splits, handle missing data and sensor drift, and validate limits on
-held-out periods. The LAM9600 and SECOM pipelines are meant as a first step but have not been
-run.
+held-out periods. The SECOM audit (run on the real UCI data under a frozen protocol) is a first step; the
+LAM9600 pipeline has not been run on real data.
 
 **13. Did you write this yourself?** Be honest: an AI assistant wrote most of the
 implementation; you directed the scope, reviewed it, and (to the extent you have) verified it.
