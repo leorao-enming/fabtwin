@@ -774,3 +774,14 @@ CI job. No demo video exists, and the SECOM / LAM9600 real-data runs have not be
     (`wafer_yield_icc` 0.156336, `wafer_yield_design_effect` 4.752066,
     `wafer_yield_n_effective` 263.043478 of 1250 wafers); about 2.3x wider.
   - CH-A (wafer yield 1.0, no failing wafer, ICC 0) is unchanged: [0.996936, 1.0].
+
+## [Lock check pinned in time] - 2026-12-03
+
+### Fixed
+
+- The first CI run of `lock-check` (2026-12-03) failed with 16 changed lines per lock although
+  `pyproject.toml` had not changed: the check re-resolved against the current PyPI, which by
+  then had newer pandas, streamlit, packaging and others. Resolution is now pinned with
+  `uv pip compile --exclude-newer <cutoff>`, the cutoff recorded in `requirements.cutoff`
+  (`2026-11-22T01:30:00Z`, verified to reproduce both committed locks exactly).
+  `scripts/check_lock.py --update` moves the cutoff to the current time and rewrites the locks.

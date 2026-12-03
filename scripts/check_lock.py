@@ -4,6 +4,12 @@ Regenerates each lock into a temp file with the same `uv pip compile` command th
 the committed one and compares them, ignoring the header comment lines (they embed the
 output path / command). Exit 0 if in sync, 1 with a diff summary otherwise.
 
+Resolution is pinned in time with `--exclude-newer <cutoff>`, the cutoff being recorded in
+`requirements.cutoff`. Without it the check re-resolved against whatever PyPI held on the
+day it ran, so any new upstream release (pandas 3.1.2, streamlit 1.68.0, ...) made it fail
+although pyproject.toml had not changed - which is what happened on the first CI run,
+2026-12-03. `--update` sets the cutoff to the current UTC time and rewrites the locks.
+
 Locks:
   requirements.lock           --extra dev                  (core; what CI and `make setup` install)
   requirements-external.lock  --extra dev --extra external (adds scikit-learn for the SECOM audit)
@@ -20,9 +26,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+CUTOFF_FILE = ROOT / "requirements.cutoff"
 LOCKS: dict[str, list[str]] = {
     "requirements.lock": ["--extra", "dev"],
     "requirements-external.lock": ["--extra", "dev", "--extra", "external"],
@@ -38,7 +46,7 @@ def body(text: str) -> list[str]:
     return lines[i:]
 
 
-def compile_lock(extras: list[str], out: Path) -> None:
+def compile_lock(extras: list[str], out: Path, cutoff: str) -> None:
     cmd = [
         "uv",
         "pip",
@@ -48,6 +56,8 @@ def compile_lock(extras: list[str], out: Path) -> None:
         "--universal",
         "--python-version",
         "3.11",
+        "--exclude-newer",
+        cutoff,
         "-o",
         str(out),
     ]
@@ -61,13 +71,22 @@ def main() -> int:
     if shutil.which("uv") is None:
         print("check_lock: `uv` not found; run `pip install uv`", file=sys.stderr)
         return 2
+    if args.update:
+        cutoff = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        CUTOFF_FILE.write_text(cutoff + "\n")
+        print(f"cutoff set to {cutoff}")
+    elif CUTOFF_FILE.exists():
+        cutoff = CUTOFF_FILE.read_text().strip()
+    else:
+        print("check_lock: requirements.cutoff missing; run with --update", file=sys.stderr)
+        return 2
     bad = 0
     with tempfile.TemporaryDirectory() as tmp:
         for name, extras in LOCKS.items():
             committed = ROOT / name
             fresh = Path(tmp) / name
             try:
-                compile_lock(extras, fresh)
+                compile_lock(extras, fresh, cutoff)
             except subprocess.CalledProcessError as exc:
                 print(f"check_lock: uv failed for {name}:\n{exc.stderr}", file=sys.stderr)
                 return 2
