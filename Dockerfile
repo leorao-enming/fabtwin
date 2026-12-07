@@ -1,5 +1,5 @@
-# FabTwin image. NOT BUILT LOCALLY: Docker is not installed on the development machine;
-# the first build happens in the `docker-smoke` CI job (.github/workflows/ci.yml).
+# FabTwin image. Build and case smoke verified in `docker-smoke` CI on 76bcf31:
+# https://github.com/leorao-enming/fabtwin/actions/runs/47051248332
 FROM python:3.11-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

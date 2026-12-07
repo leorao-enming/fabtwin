@@ -2,7 +2,7 @@
 
 Hierarchical synthetic plasma-etch process simulator with SPC / process-capability / fault-diagnostics analytics, built to demonstrate semiconductor manufacturing analytics competency.
 
-**Status: Gates T1-T4 deliverables are implemented and the three case studies have been run (30 seeds each); T5 (release) is being prepared. There is no `v1.0.0` tag yet** — tagging is the owner's decision after the checklist in `docs/release/v1.0.0-checklist.md`. The SECOM methodology audit has been run on the real UCI data under its frozen protocol (2026-12-03; results in `evidence/secom-audit.json` and the report's external-validation chapter). The LAM 9600 comparison has also been run on the real Eigenvector data (2026-12-03, config frozen and hashed first; `evidence/lam9600-comparison.json`). The Docker image has been built and its smoke test passed in CI (GitHub Actions run 47045352026 (`docker-smoke`, 2026-12-03)); it has not been built on a developer machine. No demo video exists yet.
+**Status: Gates T1-T4 deliverables are implemented and the three case studies have been run (30 seeds each); T5 (release) is being prepared. There is no `v1.0.0` tag yet** — tagging is the owner's decision after the checklist in `docs/release/v1.0.0-checklist.md`. The SECOM methodology audit has been run on the real UCI data under its frozen protocol (2026-12-03; results in `evidence/secom-audit.json` and the report's external-validation chapter). The LAM 9600 comparison has also been run on the real Eigenvector data (2026-12-03, config frozen and hashed first; `evidence/lam9600-comparison.json`). The Docker image has been built and its smoke test passed in CI ([`docker-smoke` on merge commit `76bcf31`](https://github.com/leorao-enming/fabtwin/actions/runs/47051248332) on 2026-12-03); it has not been built on a developer machine. No demo video exists yet.
 
 ## Synthetic data: what this can and cannot tell you
 
@@ -15,7 +15,7 @@ Every number from the simulator and the three cases is computed on **synthetic d
 - **It cannot represent a real fab:** no real sensor data, no metrology error structure, no unit-to-unit hardware variation beyond the configured offsets, no operator or scheduling effects, no missing data. The specification limits, drift rates and costs are chosen for illustration.
 - **Tuning risk:** the fault sizes and sigmas were chosen by the project, so "method X detects the drift in N hours" is a property of that choice, not a benchmark. Compare methods against each other under the same scenario, not against the world.
 
-Real-data validation is meant to partly address this (below), but is not done yet.
+The two external studies below examine specific methods on public datasets. They do not calibrate this simulator or establish its performance on production data.
 
 ## External validation status
 
@@ -24,7 +24,7 @@ Real-data validation is meant to partly address this (below), but is not done ye
 | SECOM (UCI) methodology audit | **Run on the real data** (2026-12-03) under the frozen protocol (`docs/secom-protocol.md`, hash in `evidence/secom-protocol.sha256`; input file hashes in `evidence/secom-data.sha256`). Results: `evidence/secom-audit.json`, summarised in `docs/report/report.md` §5. Raw data is not committed; to rerun, download from UCI and run `python scripts/secom_audit.py --data-dir <dir>`. |
 | LAM 9600 metal-etch per-experiment SPC | **Run on the real data** (2026-12-03): analysis config frozen and hashed before the run (`evidence/lam9600-config.sha256`), input hash in `evidence/lam9600-data.sha256`. Results per experiment, never pooled, in `evidence/lam9600-comparison.json` and report §5. Raw data is not committed; to rerun, download `MACHINE_Data.mat` from Eigenvector Research, then `python scripts/lam9600_convert.py --mat <file> --out <dir>` and `python scripts/lam9600_compare.py --data-dir <dir>`. |
 
-Until these are run, do not claim any real-data result for this project.
+Keep claims from these studies separate from the synthetic case results and within the scope documented in `docs/report/report.md` §5.
 
 ## Dashboard
 
@@ -73,7 +73,7 @@ make report    # build docs/report/report.md|html from evidence + cases only
 python scripts/check_lock.py  # verify requirements*.lock match pyproject.toml (needs `pip install uv`; `--update` rewrites)
 ```
 
-Docker (not yet built anywhere — see `Dockerfile`; CI job `docker-smoke` is its first test):
+Docker (the image build, two-seed case smoke and manifest validation passed in [GitHub Actions](https://github.com/leorao-enming/fabtwin/actions/runs/47051248332); these commands are for local reproduction):
 
 ```bash
 docker build -t fabtwin .
@@ -108,7 +108,7 @@ Case results use 30 seeds (2000-2029) and are the only citable numbers; the cano
 | T2 | SPC + capability (I-MR, EWMA, Xbar-R, Xbar-S, CUSUM, Cp/Cpk/Pp/Ppk, Western Electric rules) | done `bd7efb6` |
 | T3 | Fault detection scoring, three-level yield, DPPM, PCA / T^2 / SPE, calibrated limits | done; review fixes in ADR 0002/0003/0004; **milestone review still open** |
 | T4 | Dashboard + 3 cases + external validation | dashboard, report builder and the 3 cases (30 seeds) done; SECOM audit and LAM9600 comparison run on the real data; milestone review still open |
-| T5 | v1.0.0 release | **in preparation**: Dockerfile and CI smoke job (never built), licenses list, interview package, release checklist written; demo video, report checksum, real-data runs and the tag itself remain (`docs/release/v1.0.0-checklist.md`) |
+| T5 | v1.0.0 release | **in preparation**: Docker smoke passed in CI on `76bcf31`; both external studies ran. License inventory, interview package and release checklist are in place. Milestone reviews, release-commit checks, demo video, report checksums and the owner’s tag decision remain (`docs/release/v1.0.0-checklist.md`) |
 
 "Done" means the gate's own listed deliverable is implemented and tested (see `CHANGELOG.md` for what shipped in which commit). T2 was marked done once prematurely (commit `18d977b`, missing Xbar-S — see `CHANGELOG.md`'s "[T2 fix]" entry) before the gap was found and closed; the SHA above is the corrected one. Every chart/capability formula is checked against a real NIST Engineering Statistics Handbook worked example, with two exceptions that say so in their own test files: Xbar-R (NIST publishes the constants but no full numeric example — checked against a hand-verified fixture) and Xbar-S (NIST publishes no constants table — constants derived from their closed form and cross-checked against textbook values).
 
