@@ -626,7 +626,8 @@ def readme_comparison(result: CaseResult) -> str:
         )
     lines += [
         verdict,
-        f"- Empirical yields in this simulation: median wafer yield {_yield_pct(ch[ref]['wafer_yield']['median'], 2)}"
+        "- Empirical yields in this simulation: median wafer yield "
+        f"{_yield_pct(ch[ref]['wafer_yield']['median'], 2)}"
         f" vs {_yield_pct(ch[comp]['wafer_yield']['median'], 2)}, lot yield "
         f"{_yield_pct(ch[ref]['lot_yield']['median'], 0)} vs "
         f"{_yield_pct(ch[comp]['lot_yield']['median'], 0)}. The configured lot rule "

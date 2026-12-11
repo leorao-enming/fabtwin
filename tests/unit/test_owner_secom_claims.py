@@ -16,9 +16,7 @@ MODELS = ("logreg", "rf")
 THRESHOLD_VARIANTS = ("wrong_threshold_on_test", "correct")
 ROC_PR_PREFIX = "- **ROC-AUC vs PR-AUC:** "
 
-_spec = importlib.util.spec_from_file_location(
-    "build_report", ROOT / "scripts" / "build_report.py"
-)
+_spec = importlib.util.spec_from_file_location("build_report", ROOT / "scripts" / "build_report.py")
 assert _spec is not None and _spec.loader is not None
 br = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(br)
@@ -97,7 +95,7 @@ def test_secom_table_cells_match_their_summary_fields(
         assert len(cells) == len(METRICS), line
 
         summary = variants[variant][model]["summary"]
-        for metric, cell in zip(METRICS, cells):
+        for metric, cell in zip(METRICS, cells, strict=True):
             stats = summary[metric]
             expected = f"{_number(stats['mean'])} ({_number(stats['std'])})"
             assert cell == expected, f"variants.{variant}.{model}.summary.{metric}"
@@ -168,9 +166,7 @@ def test_secom_leakage_claim_uses_the_matched_pr_auc(
     prefix = f"- **{title} ({model}):** "
     leaky_mean = _mean(secom_evidence, leaky, model, "pr_auc")
     honest_mean = _mean(secom_evidence, honest, model, "pr_auc")
-    assert _line(secom_lines, prefix) == (
-        f"{prefix}PR-AUC {leaky_mean} vs {honest_mean}{suffix}"
-    )
+    assert _line(secom_lines, prefix) == (f"{prefix}PR-AUC {leaky_mean} vs {honest_mean}{suffix}")
 
 
 def _threshold_prefix(model: str) -> str:
@@ -185,9 +181,7 @@ def _threshold_claim(model: str, test_mean: str, training_mean: str) -> str:
 
 
 def _assert_threshold_f1(claim: str, data: dict[str, Any], model: str) -> None:
-    test_mean, training_mean = (
-        _mean(data, variant, model, "f1") for variant in THRESHOLD_VARIANTS
-    )
+    test_mean, training_mean = (_mean(data, variant, model, "f1") for variant in THRESHOLD_VARIANTS)
     assert claim == _threshold_claim(model, test_mean, training_mean), (
         f"{model} threshold claim must use the F1 means"
     )

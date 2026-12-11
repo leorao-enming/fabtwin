@@ -21,24 +21,52 @@ CASE2 = ROOT / "configs" / "cases" / "case2_chamber_comparison.toml"
 # signed differences, and percentage scaling can be checked without simulation.
 # Each tuple contains the median, IQR endpoints, and 2.5/97.5 percentiles.
 CHAMBER_STATS = {
-    "mean": ("mean (nm)", 1, False, (1200.1, 1198.9, 1200.6, 1197.5, 1202.5),
-             (1200.2, 1199.0, 1201.3, 1196.9, 1203.1)),
-    "sigma_within": ("sigma within-lot (nm)", 2, False, (3.57, 3.53, 3.60, 3.47, 3.68),
-                     (5.12, 5.08, 5.22, 4.99, 5.33)),
-    "sigma_overall": ("sigma overall (nm)", 2, False, (6.14, 5.88, 6.44, 5.57, 6.69),
-                      (9.41, 9.02, 9.87, 8.56, 10.92)),
+    "mean": (
+        "mean (nm)",
+        1,
+        False,
+        (1200.1, 1198.9, 1200.6, 1197.5, 1202.5),
+        (1200.2, 1199.0, 1201.3, 1196.9, 1203.1),
+    ),
+    "sigma_within": (
+        "sigma within-lot (nm)",
+        2,
+        False,
+        (3.57, 3.53, 3.60, 3.47, 3.68),
+        (5.12, 5.08, 5.22, 4.99, 5.33),
+    ),
+    "sigma_overall": (
+        "sigma overall (nm)",
+        2,
+        False,
+        (6.14, 5.88, 6.44, 5.57, 6.69),
+        (9.41, 9.02, 9.87, 8.56, 10.92),
+    ),
     "cp": ("Cp", 2, False, (2.34, 2.31, 2.36, 2.27, 2.40), (1.63, 1.60, 1.64, 1.56, 1.67)),
     "cpk": ("Cpk", 2, False, (2.25, 2.21, 2.30, 2.08, 2.37), (1.52, 1.47, 1.61, 1.41, 1.65)),
     "pp": ("Pp", 2, False, (1.36, 1.29, 1.42, 1.25, 1.50), (0.89, 0.84, 0.92, 0.77, 0.97)),
     "ppk": ("Ppk", 2, False, (1.31, 1.25, 1.39, 1.12, 1.46), (0.84, 0.78, 0.90, 0.71, 0.95)),
     "lot_mean_cpk": (
-        "Cpk on lot means (naive, not valid vs per-site spec)", 2, False,
-        (1.58, 1.46, 1.70, 1.24, 2.08), (1.01, 0.91, 1.05, 0.72, 1.25),
+        "Cpk on lot means (naive, not valid vs per-site spec)",
+        2,
+        False,
+        (1.58, 1.46, 1.70, 1.24, 2.08),
+        (1.01, 0.91, 1.05, 0.72, 1.25),
     ),
-    "wafer_yield": ("wafer yield", 2, True, (1.0, 1.0, 1.0, 0.9966, 1.0),
-                    (0.9856, 0.9794, 0.9894, 0.9638, 0.9962)),
-    "lot_yield": ("lot yield", 2, True, (1.0, 1.0, 1.0, 0.9745, 1.0),
-                  (0.88, 0.84, 0.915, 0.7435, 0.94)),
+    "wafer_yield": (
+        "wafer yield",
+        2,
+        True,
+        (1.0, 1.0, 1.0, 0.9966, 1.0),
+        (0.9856, 0.9794, 0.9894, 0.9638, 0.9962),
+    ),
+    "lot_yield": (
+        "lot yield",
+        2,
+        True,
+        (1.0, 1.0, 1.0, 0.9745, 1.0),
+        (0.88, 0.84, 0.915, 0.7435, 0.94),
+    ),
 }
 PAIR_STATS = {
     "mean_diff": ("mean difference (nm)", False, (-0.40, -1.31, 2.10, -4.30, 4.86)),
@@ -46,7 +74,11 @@ PAIR_STATS = {
     "sigma_ratio_within": ("sigma ratio, within-lot", False, (1.44, 1.41, 1.49, 1.39, 1.54)),
     "ppk_diff": ("Ppk difference", False, (-0.50, -0.53, -0.41, -0.65, -0.27)),
     "cpk_diff": ("Cpk difference", False, (-0.69, -0.81, -0.61, -0.86, -0.50)),
-    "wafer_yield_diff": ("wafer yield difference", True, (-0.0144, -0.0206, -0.0086, -0.036, -0.0032)),
+    "wafer_yield_diff": (
+        "wafer yield difference",
+        True,
+        (-0.0144, -0.0206, -0.0086, -0.036, -0.0032),
+    ),
     "lot_yield_diff": ("lot yield difference", True, (-0.12, -0.16, -0.085, -0.251, -0.06)),
 }
 QUANTILE_KEYS = ("median", "q25", "q75", "p2_5", "p97_5")
@@ -123,7 +155,8 @@ def _conclusion_bullet(readme, *patterns):
     section = readme.split("\n## Conclusion\n", 1)[1].split("\n## ", 1)[0]
     bullets = [" ".join(part.split()) for part in re.split(r"(?m)^- ", section)[1:]]
     matches = [
-        bullet for bullet in bullets
+        bullet
+        for bullet in bullets
         if all(re.search(pattern, bullet, re.IGNORECASE) for pattern in patterns)
     ]
     assert len(matches) == 1, (patterns, bullets)
@@ -186,14 +219,14 @@ def test_yield_conclusion_uses_the_configured_lot_pass_rule(generated):
         assert not re.search(all_required, yield_bullet, re.IGNORECASE)
         assert re.search(rf"{minimum}|{configured_rule}", yield_bullet, re.IGNORECASE)
     else:
-        assert re.search(rf"{minimum}|{configured_rule}|{all_required}", yield_bullet, re.IGNORECASE)
+        pattern = rf"{minimum}|{configured_rule}|{all_required}"
+        assert re.search(pattern, yield_bullet, re.IGNORECASE)
 
 
 def _expected_cell(values, places, percent):
     # Build expectations from fixture values without importing renderer formatters.
     median, q25, q75, lo, hi = [
-        f"{100 * value:.{places}f} %" if percent else f"{value:.{places}f}"
-        for value in values
+        f"{100 * value:.{places}f} %" if percent else f"{value:.{places}f}" for value in values
     ]
     return f"{median} (IQR {q25} to {q75}) [{lo} to {hi}]"
 
