@@ -526,6 +526,10 @@ def format_markdown(result: dict[str, Any]) -> str:
         f"{t['all_pass_accuracy']:.4f}; all-pass cost = {t['all_pass_cost']:.4f}; "
         f"flag-all cost = {t['flag_all_cost']:.4f} (C_FN:C_FP = 10:1).",
         "",
+        "Thresholds: accuracy and cost use the cost threshold; recall, precision, and F1 "
+        "use the separately selected F1 threshold. The wrong_accuracy row uses 0.5 for "
+        "all threshold metrics; wrong_threshold_on_test selects thresholds on the test fold.",
+        "",
         "| variant | model | PR-AUC | lift | ROC-AUC | accuracy | recall | precision | F1 | cost |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]

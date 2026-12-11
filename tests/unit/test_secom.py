@@ -141,3 +141,22 @@ def test_script_exits_2_without_data(tmp_path, capsys):
     spec.loader.exec_module(mod)
     assert mod.main(["--data-dir", str(tmp_path)]) == 2
     assert "UCI" in capsys.readouterr().err
+
+
+def test_report_explains_separate_operating_points():
+    report = secom.format_markdown(
+        {
+            "protocol": {"sha256": "test-hash", "conformant": True},
+            "trivial": {
+                "prevalence": 0.1,
+                "all_pass_accuracy": 0.9,
+                "all_pass_cost": 1.0,
+                "flag_all_cost": 0.9,
+            },
+            "variants": {},
+        }
+    )
+    assert "accuracy and cost use the cost threshold" in report
+    assert "recall, precision, and F1 use the separately selected F1 threshold" in report
+    assert "wrong_accuracy row uses 0.5" in report
+    assert "wrong_threshold_on_test selects thresholds on the test fold" in report
