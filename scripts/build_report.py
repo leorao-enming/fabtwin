@@ -284,9 +284,9 @@ def render_chamber_comparison(summary: dict[str, Any], src: str) -> list[str]:
         "",
         "Reading: in this simulator the comparison chamber has a larger process sigma by "
         "construction, so a similar mean can hide lower capability and lower yield; the "
-        "mean-match and Welch rows above show how often the means look equal despite that. "
-        "Where those rates are below 1, the means did differ in some seeds, and that is "
-        "reported as is.",
+        "mean-match row counts seeds within the stated tolerance. The Welch row counts "
+        "seeds without a significant mean difference; that does not establish "
+        "equivalence. The capability and empirical yield rows are reported separately.",
     ]
     canon = summary.get("canonical", {})
     rows = canon.get("kpis") or []
@@ -480,6 +480,10 @@ def render_secom(data: dict[str, Any], rel: str) -> list[str]:
         "Mean (sd) over folds; source of each row: "
         f"`{rel}` `variants.<variant>.<model>.summary.<metric>`.",
         "",
+        "Thresholds: accuracy and cost use the cost threshold; recall and F1 use the "
+        "separately selected F1 threshold. The wrong_accuracy row uses 0.5 for all "
+        "threshold metrics; wrong_threshold_on_test selects thresholds on the test fold.",
+        "",
         "| variant | model | " + " | ".join(SECOM_METRICS) + " |",
         "|---|---|" + "---|" * len(SECOM_METRICS),
     ]
@@ -496,16 +500,16 @@ def render_secom(data: dict[str, Any], rel: str) -> list[str]:
     if "wrong_accuracy" in var and "rf" in var["wrong_accuracy"]:
         lines.append(
             f"- **Accuracy:** the random forest at a 0.5 threshold scores accuracy "
-            f"{_f(mean('wrong_accuracy', 'rf', 'accuracy'), 3)} - the all-pass classifier's "
-            f"{_f(triv['all_pass_accuracy'], 3)} - with recall "
-            f"{_f(mean('wrong_accuracy', 'rf', 'recall'), 3)}: it flags no failing wafer."
+            f"{_f(mean('wrong_accuracy', 'rf', 'accuracy'), 3)} and recall "
+            f"{_f(mean('wrong_accuracy', 'rf', 'recall'), 3)}. "
+            f"The separate all-pass baseline has accuracy {_f(triv['all_pass_accuracy'], 3)}."
         )
     if "correct" in var and "rf" in var["correct"]:
         lines.append(
             f"- **ROC-AUC vs PR-AUC:** the same honest random forest has ROC-AUC "
             f"{_f(mean('correct', 'rf', 'roc_auc'), 3)} but PR-AUC "
             f"{_f(mean('correct', 'rf', 'pr_auc'), 3)} against a no-skill "
-            f"{_f(triv['prevalence'], 3)}; at the cost-chosen threshold recall is "
+            f"{_f(triv['prevalence'], 3)}; at the separately chosen F1 threshold recall is "
             f"{_f(mean('correct', 'rf', 'recall'), 3)}, precision "
             f"{_f(mean('correct', 'rf', 'precision'), 3)}."
         )

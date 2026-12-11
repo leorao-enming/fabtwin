@@ -545,8 +545,9 @@ def readme_comparison(result: CaseResult) -> str:
         "a lot mean averages away the wafer and site spread that the per-site spec sees "
         "(the 2026-11-05 review caveat), which is why this case does not use lot means. Cpk "
         "is above Ppk because the within-lot sigma leaves out the lot-to-lot component, a "
-        "real and permanent part of this process; Ppk is the index that predicts the yield "
-        "below.",
+        "modeled source of overall variation. Ppk summarizes site-level capability; the "
+        "wafer and lot yields below are counted from simulated readings and pass rules, "
+        "not predicted from Ppk alone.",
         "",
         f"## Multi-seed results ({n_seeds} seeds {cfg.seeds.summary[0]}-"
         f"{cfg.seeds.summary[-1]}; citable)",
@@ -611,8 +612,9 @@ def readme_comparison(result: CaseResult) -> str:
             f"- **Means similar, capability and yield differ.** In "
             f"{c['means_within_tolerance']['count']}/{n_seeds} seeds the chamber means are "
             f"within {_fmt(c['mean_match_tolerance'])} nm (median difference "
-            f"{_fmt(c['mean_diff']['median'], 2)} nm) and Welch's test finds no mean "
-            f"difference in {c['welch_not_significant']['count']}/{n_seeds}; yet {comp} has "
+            f"{_fmt(c['mean_diff']['median'], 2)} nm). Welch's test on lot means is not "
+            f"significant in {c['welch_not_significant']['count']}/{n_seeds} seeds; this "
+            f"is not evidence of equivalence. {comp} has "
             f"the lower Ppk in {c['comparison_lower_ppk']['count']}/{n_seeds} seeds (median "
             f"{_fmt(ch[comp]['ppk']['median'], 2)} vs {_fmt(ch[ref]['ppk']['median'], 2)}, "
             f"overall sigma ratio {_fmt(c['sigma_ratio_overall']['median'], 2)})."
@@ -624,11 +626,12 @@ def readme_comparison(result: CaseResult) -> str:
         )
     lines += [
         verdict,
-        f"- Yield follows: median wafer yield {_yield_pct(ch[ref]['wafer_yield']['median'], 2)}"
+        f"- Empirical yields in this simulation: median wafer yield {_yield_pct(ch[ref]['wafer_yield']['median'], 2)}"
         f" vs {_yield_pct(ch[comp]['wafer_yield']['median'], 2)}, lot yield "
         f"{_yield_pct(ch[ref]['lot_yield']['median'], 0)} vs "
-        f"{_yield_pct(ch[comp]['lot_yield']['median'], 0)}. A lot needs all of its wafers "
-        "to pass, so a small wafer-yield gap becomes a large lot-yield gap.",
+        f"{_yield_pct(ch[comp]['lot_yield']['median'], 0)}. The configured lot rule "
+        f"requires at least {_pct(a.lot_pass_threshold)} of its wafers to pass. "
+        "How failures cluster within lots also affects the lot yield.",
         f"- Lot-mean indices against the per-site spec read differently: Cpk on lot means "
         f"{_fmt(ch[ref]['lot_mean_cpk']['median'], 2)} vs "
         f"{_fmt(ch[comp]['lot_mean_cpk']['median'], 2)}, against site-level Ppk "

@@ -36,6 +36,7 @@ import re
 import tomllib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from math import isfinite
 from pathlib import Path
 from typing import Any
 
@@ -394,32 +395,61 @@ def write_experiment_csv(
 
 
 def read_experiment_csv(path: Path, summary: str = "mean", experiment: int = 0) -> ExperimentData:
+    """Read the converter format without silently merging distinct wafer blocks."""
     ids: list[str] = []
     labels: dict[str, int] = {}
     rows: dict[str, list[list[float]]] = {}
+    previous: str | None = None
     with open(path, newline="") as fh:
         reader = csv.reader(fh)
-        header = next(reader)
-        if header[:3] != ["wafer", "label", "t"]:
+        header = next(reader, [])
+        if len(header) < 4 or header[:3] != ["wafer", "label", "t"]:
             raise ValueError(f"{path}: expected header wafer,label,t,sensor_*; got {header[:4]}")
+        if len(set(header)) != len(header) or any(not name.strip() for name in header):
+            raise ValueError(f"{path}: empty or duplicate header")
         for rec in reader:
+            where = f"{path}:{reader.line_num}"
+            if len(rec) != len(header):
+                raise ValueError(f"{where}: row width does not match the header")
             wid = rec[0]
-            if wid not in rows:
+            if not wid.strip():
+                raise ValueError(f"{where}: missing wafer ID")
+            try:
+                label, t = int(rec[1]), int(rec[2])
+                values = [float(v) for v in rec[3:]]
+            except ValueError as exc:
+                raise ValueError(f"{where}: invalid label, sample index or sensor reading") from exc
+            if label not in (0, 1):
+                raise ValueError(f"{where}: label must be 0 or 1")
+            if not all(isfinite(v) for v in values):
+                raise ValueError(f"{where}: nonfinite sensor reading")
+            if wid != previous:
+                if wid in rows:
+                    raise ValueError(f"{where}: wafer appears in separate blocks")
                 ids.append(wid)
                 rows[wid] = []
-                labels[wid] = int(rec[1])
-            rows[wid].append([float(v) for v in rec[3:]])
+                labels[wid] = label
+                previous = wid
+            elif labels[wid] != label:
+                raise ValueError(f"{where}: label changes within a wafer")
+            if t != len(rows[wid]):
+                raise ValueError(f"{where}: sample indices must start at zero and be consecutive")
+            rows[wid].append(values)
+    if not ids:
+        raise ValueError(f"{path}: no wafer rows")
     feats = wafer_features([np.asarray(rows[i]) for i in ids], summary)
     return ExperimentData(experiment, ids, np.array([labels[i] for i in ids]), feats)
 
 
 def load_data_dir(data_dir: Path, cfg: Lam9600Config) -> list[ExperimentData]:
     """Reads lam9600_exp<N>.csv files written by scripts/lam9600_convert.py."""
-    out = []
-    for f in sorted(Path(data_dir).glob("lam9600_exp*.csv")):
-        num = int(f.stem.removeprefix("lam9600_exp"))
-        out.append(read_experiment_csv(f, cfg.summary, num))
-    return out
+    paths: dict[int, Path] = {}
+    for path in sorted(Path(data_dir).glob("lam9600_exp*.csv")):
+        num = int(path.stem.removeprefix("lam9600_exp"))
+        if num in paths:
+            raise ValueError(f"duplicate experiment {num}: {paths[num]} and {path}")
+        paths[num] = path
+    return [read_experiment_csv(path, cfg.summary, num) for num, path in paths.items()]
 
 
 # ----------------------------------------------------------------------------- .mat converter

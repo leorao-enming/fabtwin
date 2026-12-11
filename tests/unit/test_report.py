@@ -108,6 +108,10 @@ def test_secom_section_numbers_traceable(tmp_path: Path) -> None:
         for num in re.findall(r"-?\d+\.?\d*", ln):
             x = float(num)
             assert any(abs(x - v) <= 5e-4 for v in values), (num, ln)
+    assert "Thresholds: accuracy and cost use the cost threshold" in md
+    assert "at the separately chosen F1 threshold recall is " in md
+    assert "at the cost-chosen threshold recall is " not in md
+    assert "The separate all-pass baseline has accuracy" in md
     assert "cost ratio FN:FP = 10:1" in md
     assert "Not run yet" in md  # LAM9600 still absent in tmp tree
 
