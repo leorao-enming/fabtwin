@@ -27,10 +27,10 @@ generated technical report. All simulator results are on synthetic data.
 
 - Pinned dependencies: `requirements.lock` (Python 3.11); license inventory in
   `docs/release/licenses.md`.
-- Cross-platform numeric fingerprint (`scripts/fingerprint.py`) compared ubuntu vs macos in CI.
-  TODO: confirm green on the release commit.
-- Docker image: `Dockerfile`; CI `docker-smoke` builds it and runs a 2-seed case smoke with
-  manifest validation. TODO: confirm first CI run; until then the image is unverified.
+- Baseline [GitHub Actions run 47051248332](https://github.com/leorao-enming/fabtwin/actions/runs/47051248332) passed on merge commit `76bcf31` (2026-12-03), including the
+  dependency lock check, Ubuntu/macOS test matrix and cross-platform numeric fingerprint.
+  The `docker-smoke` job built the image, ran the two-seed case and validated its manifest.
+  TODO: reconfirm full CI, fingerprint comparison and Docker smoke on the release commit.
 - Report checksum: TODO (`shasum -a 256 docs/report/report.md docs/report/report.html` at tag time).
 
 ## Known limitations
